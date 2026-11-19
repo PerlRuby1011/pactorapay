@@ -1,0 +1,9 @@
+node_modules
+app/node_modules
+data/runtime
+contracts/out
+contracts/cache
+.env
+.env.*
+!.env.example
+.git

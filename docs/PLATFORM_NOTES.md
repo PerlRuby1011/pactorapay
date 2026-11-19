@@ -33,6 +33,8 @@ ourselves, with method and date), and **unknown**. Re-verify before submission.
 | `CHAINID`, `BASEFEE` | `eth_call` | supported; CHAINID returns 44005 |
 | Block tags `safe`, `finalized` | `eth_getBlockByNumber` | accepted |
 | Gas price | `eth_gasPrice` | `0x3b9aca00` (1 gwei) at time of check |
+| Block interval | timestamps of head vs head−100 (2026-11-19 00:59 UTC) | ~1.02 s |
+| Finality lag | `finalized` vs `latest` block timestamps (same check) | ~4,400 blocks / ~4,426 s (~74 min); `safe` = `finalized` |
 
 **Consequences:** contracts compile with `evm_version = "shanghai"`; no transient-storage
 `ReentrancyGuardTransient`, no `mcopy`. The re-verification script is `scripts/verify-platform.mjs`.
@@ -41,5 +43,5 @@ ourselves, with method and date), and **unknown**. Re-verify before submission.
 
 - ECDSA `ecrecover` precompile behavior on this stack (expected standard; verified only by the Aevum smoke test once deployed).
 - Post-quantum transaction signing support: not verified. ProofPay reports are **ECDSA EIP-712** signatures. We make no post-quantum claim.
-- Confirmation/finality semantics of `safe`/`finalized` on a validium (how far they trail `latest`); measured during the Aevum smoke run.
+- Whether sequencer blocks are ever reorged before L1 verification on this network (lag measured above; reorg frequency unknown). ProofPay reconciles reorgs either way.
 - Any working AA / session-key / x402 / ERC-8004 endpoint. Until documented working endpoints and contracts exist, ProofPay uses EOAs plus its **own contract-enforced agent grant**, which is *not* a QDay-native session key.

@@ -1,0 +1,76 @@
+# Local, no-credentials stack: Anvil (MOCK token) + DEMO provider + app/worker + UI.
+#   docker compose up --build    resume (the volume keeps chain state, journal and checkpoints)
+#   docker compose down -v       reset (deletes the volume)
+name: proofpay
+
+volumes:
+  runtime: {}
+
+x-app: &app
+  build: .
+  image: proofpay-app:local
+  volumes: ['runtime:/app/data/runtime']
+  environment: &env
+    PROOFPAY_MODE: local
+    RPC_URL: http://anvil:8545
+    PROVIDER_URL: http://provider:8788
+    PROVIDER_PUBLIC_ORIGIN: http://provider:8788
+    ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    AGENT_MODE: ${AGENT_MODE:-rule}
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    LOG_LEVEL: info
+
+services:
+  accounts:
+    <<: *app
+    command: ['npx', 'tsx', 'scripts/gen-local-accounts.ts']
+    restart: 'no'
+
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:v1.9.0
+    depends_on: { accounts: { condition: service_completed_successfully } }
+    volumes: ['runtime:/data']
+    entrypoint: ['sh', '-c']
+    command:
+      - anvil --host 0.0.0.0 --port 8545 --chain-id 31337 --hardfork shanghai --accounts 10 --mnemonic "$$(cat /data/local-mnemonic.txt)" --state /data/anvil-state.json --state-interval 5
+    healthcheck:
+      test: ['CMD', 'cast', 'chain-id', '--rpc-url', 'http://127.0.0.1:8545']
+      interval: 2s
+      retries: 30
+
+  deploy:
+    <<: *app
+    depends_on: { anvil: { condition: service_healthy } }
+    command: ['npx', 'tsx', 'scripts/local-up.ts', '--chain-only']
+    restart: 'no'
+
+  provider:
+    <<: *app
+    depends_on: { deploy: { condition: service_completed_successfully } }
+    environment: { <<: *env, PROVIDER_HOST: 0.0.0.0 }
+    command: ['npx', 'tsx', 'services/provider/main.ts']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8788/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 3s
+      retries: 20
+
+  app:
+    <<: *app
+    depends_on: { provider: { condition: service_healthy } }
+    environment: { <<: *env, APP_HOST: 0.0.0.0 }
+    command: ['npx', 'tsx', 'services/app/main.ts']
+    ports: ['127.0.0.1:8787:8787']
+
+  ui:
+    <<: *app
+    depends_on: [app]
+    working_dir: /app/app
+    environment: { <<: *env, PROOFPAY_API: 'http://app:8787', PROOFPAY_RPC: 'http://anvil:8545' }
+    command: ['npx', 'vite', '--host', '0.0.0.0', '--port', '5173']
+    ports: ['127.0.0.1:5173:5173']

@@ -1,0 +1,188 @@
+# ProofPay
+
+**ProofPay lets a purchasing agent buy missing shipment evidence within a small, separate budget, while the buyer's
+payment rules remain enforced on-chain.**
+
+Entry for the Aevum Builder Challenge #1 (QDay Aevum testnet, tUSD8). One shipment type (refrigerated), one DEMO
+evidence service, one AI agent, one invoice workflow.
+
+> **Status (2026-11-18):** the complete flow runs locally on Anvil with a MOCK token, and every test listed below passes.
+> **Aevum testnet deployment has not been performed yet:** it is pending explicit approval and funded testnet wallets.
+> No deployed addresses or transaction hashes are claimed below until they exist in `deployments/`.
+
+## The problem in one paragraph
+
+A buyer owes a supplier 20 tUSD8 for a refrigerated shipment, but only if a signed temperature report shows the
+goods stayed between 2.0 and 8.0 °C. The report is missing. Today someone chases it by email. With ProofPay, the buyer
+funds the principal plus a separate 0.50 tUSD8 evidence budget and authorizes an AI agent for that invoice only. The
+agent finds the gap, gets a provider-signed quote (0.10), pays from the evidence budget, retrieves the signed report
+and submits it. **The contract, not the model, decides**: passing evidence releases the principal to the fixed
+supplier; authentic adverse evidence goes to a human reviewer. (Amounts are illustrative configuration.)
+
+## What is enforced where
+
+| Rule | Enforced by |
+|------|-------------|
+| Principal goes only to the fixed supplier (or back to the buyer) | Contract |
+| Agent spends only the evidence budget, within per-purchase/total caps, before expiry, until revoked | Contract (per-invoice grant with version) |
+| Payee and price come from a quote signed by the invoice's fixed provider, bound to this agent and grant version | Contract (EIP-712, chain + contract domain) |
+| Report must be authentic, for this invoice/shipment/type, for a paid request, not replayed | Contract |
+| Pass → release; excursion / coverage gap / stale → human review | Contract (`EvidenceRules`) |
+| Every funded state has a time-based exit (deadline refund, review-timeout outcome) | Contract |
+| No duplicate payment after crash/timeout/reorg | Journal + chain reconciliation (app) |
+| Model can only call 8 narrow tools; untrusted report text never grants authority | Application |
+
+## Quick start (local, no paid keys, no Aevum credentials)
+
+Prerequisites: Node ≥ 22.12 (tested 22.22.2), npm 10, Foundry 1.9.0 (`anvil`, `forge`), git.
+
+```bash
+git clone --recurse-submodules <repo-url> proofpay && cd proofpay
+npm ci
+npm run local:up          # anvil + MOCK token + escrow + DEMO provider + app + UI; generated LOCAL-ONLY accounts
+```
+
+Open http://127.0.0.1:5173 → pick **buyer** → **Sign in** (signature, no tx) → **New invoice** → **Run agent**.
+Switch to **reviewer** for review decisions. Headless run of all scenarios (in a second terminal):
+
+```bash
+npm run demo              # good, injection, revoke, excursion, gap, restart
+```
+
+Reset vs resume: `npm run local:up -- --reset` wipes `data/runtime/`; plain `npm run local:up` resumes the persisted
+chain state, journal and checkpoints. Docker alternative: `docker compose up --build` (see note under Known limitations).
+
+Measured on the development machine (macOS, Node 22.22.2): `npm ci` ~30 s; `local:up` to ready ~15 s; `npm run demo`
+6 scenarios in 7.4 s wall clock on local Anvil (automine; not indicative of testnet latency).
+
+## Tests (all run on 2026-11-18)
+
+```bash
+npm run test:contracts    # Foundry: 36 tests (unit, fuzz 512 runs, invariants 128×64, hostile tokens)
+npm test                  # Vitest: 29 tests (16 unit + 13 Anvil integration/fault tests)
+npm run lint && npm run typecheck && node scripts/scan-secrets.mjs
+```
+
+CI (`.github/workflows/ci.yml`) also runs Slither (`--fail-high`), gitleaks over full history, the ABI drift check and
+the UI build. Analyzer triage: [docs/SECURITY.md](docs/SECURITY.md).
+
+## Architecture
+
+```mermaid
+sequenceDiagram
+  participant B as Buyer (wallet)
+  participant E as ProofPayEscrow
+  participant A as Agent (Claude or labelled fallback)
+  participant P as DEMO provider
+  participant R as Reviewer
+  B->>E: createInvoice(fixed terms) · fundPrincipal · fundEvidenceBudget · grantAgent(caps, expiry)
+  A->>P: GET /quote
+  P-->>A: EIP-712 quote (invoice, agent, grant version, price, requestId, expiry)
+  A->>E: purchaseEvidence(quote, sig)  [journaled: sign → persist → broadcast]
+  E->>P: price from evidence budget (only to invoice.provider)
+  A->>P: GET /report (challenge signature)
+  P->>E: verify payment at confirmed block + EvidencePurchased log
+  P-->>A: EIP-712 temperature report
+  A->>E: submitEvidence(report, sig)
+  alt passes all rules
+    E->>E: release principal → supplier
+  else authentic but adverse
+    E->>R: ReviewRequired(reasons)
+    R->>E: resolveReview(release | refund)
+  end
+```
+
+Component diagram, layers and recovery design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). State machine and
+every permitted transition: [docs/STATE_TABLE.md](docs/STATE_TABLE.md).
+
+| Path | Contents |
+|------|----------|
+| `contracts/` | `ProofPayEscrow`, `ProofPayTypes`, `EvidenceRules`, Foundry tests, local MOCK token |
+| `packages/proofpay-core/` | Generated ABI/bytecode, EIP-712 types, zod schemas, typed reader (reusable) |
+| `src/domain`, `src/application`, `src/adapters` | Interfaces and rules; guarded tools, runner; chain/db/provider/model adapters |
+| `agent/` | LangGraph workflow with durable SQLite checkpoints and review interrupt |
+| `services/provider`, `services/app` | DEMO evidence provider; buyer API + SSE + worker |
+| `app/` | React + Vite + wagmi UI |
+| `data/fixtures/` | Synthetic DEMO shipments (good, excursion, coverage gap, injection) |
+| `scripts/` | local launcher, demo, Aevum deploy/E2E (dry-run by default), platform verification, backup |
+| `docs/` | architecture, state table, threat model, security, platform notes, operations, demo, agent eval, roadmap, ADRs |
+
+## Configuration
+
+Local mode needs no configuration. Aevum mode reads environment variables (`.env.example` lists them all):
+
+| Variable | Purpose |
+|----------|---------|
+| `PROOFPAY_MODE` | `local` (default) or `aevum` |
+| `RPC_URL`, `CHAIN_ID`, `EXPLORER_URL`, `TOKEN_ADDRESS` | Aevum testnet (defaults are the verified published values) |
+| `ESCROW_ADDRESS`, `DEPLOY_BLOCK` | From `deployments/aevum-testnet.json` after an approved deploy |
+| `CONFIRMATIONS` | Sequencer confirmations before an op counts as confirmed (default 2 on Aevum) |
+| `*_ADDRESS` | Public role addresses (buyer, supplier, reviewer, provider payment/signer, agent) |
+| `AGENT_PRIVATE_KEY`, `PROVIDER_SIGNER_PRIVATE_KEY` | Dedicated testnet keys, server-side only |
+| `AGENT_MODE`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `AGENT_EFFORT` | `rule` (labelled fallback) or `claude` |
+
+## Aevum testnet
+
+Verified read-only on 2026-11-18/19 (`node scripts/verify-platform.mjs`): chain id 44005; tUSD8 has code, 6
+decimals, symbol `tUSD8`, and is an upgradeable proxy; Shanghai opcodes supported, Cancun (`TSTORE`, `MCOPY`,
+`BLOBHASH`) rejected → contracts compile for `shanghai` with OpenZeppelin v5.4.0. Details and sources:
+[docs/PLATFORM_NOTES.md](docs/PLATFORM_NOTES.md).
+
+| Item | Value |
+|------|-------|
+| ProofPayEscrow | _not yet deployed (pending approval)_ |
+| Deploy tx | _pending_ |
+| Scenario tx links | _pending_ |
+
+Deployment and E2E commands are dry-run by default and need `--confirm`:
+
+```bash
+DEPLOYER_PRIVATE_KEY=$DEPLOYER_PRIVATE_KEY npx tsx scripts/deploy-aevum.ts --confirm
+PROOFPAY_MODE=aevum npx tsx scripts/aevum-e2e.ts good --confirm
+```
+
+## Trust boundaries and public data
+
+- A signed report proves **who asserted** the data, not the physical shipment conditions.
+- The DEMO provider is operated by us; it is not independent validation. All shipment data is synthetic and labelled.
+- Report summaries in calldata, timestamps, reason codes and `rawDataHash` are public. Raw logs stay off-chain.
+  Hashing alone does not guarantee confidentiality.
+- Provider non-delivery after payment is possible (no fair exchange). Loss is bounded by caps; the agent can escalate.
+- Contract-enforced agent grants are ProofPay's own mechanism, not QDay-native session keys. The direct transfer then
+  report retrieval is **pay-then-fetch, not x402**. No ERC-8004 integration. ECDSA signatures; no post-quantum claim.
+- The illustrative workflow does not establish regulatory compliance. No external audit.
+
+Full threat model: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+
+## Failures and recovery
+
+Every chain write is journaled (`planned → submitted (hash+nonce+raw tx persisted before broadcast) → confirmed |
+failed | unknown`). A timeout is "unknown", never "failed". On restart the app reconciles each open op against
+receipts, the mempool, the account nonce and contract state, rebroadcasting the identical signed tx where needed,
+then resumes workflows from durable checkpoints. Tested scenarios and the procedure: [docs/OPERATIONS.md](docs/OPERATIONS.md).
+
+## Optional platform integrations
+
+QDay describes smart accounts, session keys, a stablecoin paymaster and an x402 facilitator as live on testnet, but
+as of 2026-11-18 publishes no EntryPoint, bundler, module or facilitator endpoint, and the `@qday-io/sdk` is not on
+npm (planned Q1 2027). These remain optional adapters behind `PaymentGateway`, to be added only once working
+endpoints are documented ([docs/ROADMAP.md](docs/ROADMAP.md)).
+
+## Known limitations
+
+- Aevum deployment and testnet E2E are pending (see above). Testnet latency/gas are not yet measured.
+- The Claude agent path is implemented but has not been evaluated with a live API key yet ([docs/AGENT_EVAL.md](docs/AGENT_EVAL.md)).
+- `docker compose` files are written but not yet run on this machine (Docker daemon unavailable during development).
+- Single worker; the PostgreSQL scaling path is documented, not implemented.
+- The quote/report signature check on the client trusts the configured provider signer; the contract re-checks the
+  invoice's signer.
+- Local mode's UI uses Anvil-unlocked accounts per role for convenience; never use those keys elsewhere.
+
+## Business hypothesis
+
+A per-invoice or per-evidence-purchase fee, paid by buyers who receive temperature-sensitive goods on
+payment-on-evidence terms. No market-size, customer, compliance or performance claims are made.
+
+## License and credits
+
+MIT for original code ([LICENSE](LICENSE)); third-party components keep their licenses ([CREDITS.md](CREDITS.md)).
