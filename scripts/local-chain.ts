@@ -40,11 +40,12 @@ export async function rpcAlive(url: string): Promise<number | null> {
   }
 }
 
-export function startAnvil(mnemonic: string, port = 8545): ChildProcess {
+export function startAnvil(mnemonic: string, port = 8545, opts: { stateFile?: string | null } = {}): ChildProcess {
   const anvil = process.env.ANVIL_BIN ?? join(process.env.HOME ?? '', '.foundry', 'bin', 'anvil');
   const bin = existsSync(anvil) ? anvil : 'anvil';
-  const stateFile = join(DATA_DIR, 'anvil-state.json');
-  const args = ['--port', String(port), '--host', process.env.ANVIL_HOST ?? '127.0.0.1', '--chain-id', '31337', '--mnemonic', mnemonic, '--accounts', '10', '--state', stateFile, '--state-interval', '5', '--hardfork', 'shanghai', '--silent'];
+  const stateFile = opts.stateFile === undefined ? join(DATA_DIR, 'anvil-state.json') : opts.stateFile;
+  const args = ['--port', String(port), '--host', process.env.ANVIL_HOST ?? '127.0.0.1', '--chain-id', '31337', '--mnemonic', mnemonic, '--accounts', '10', '--hardfork', 'shanghai', '--silent'];
+  if (stateFile) args.push('--state', stateFile, '--state-interval', '5');
   return spawn(bin, args, { stdio: ['ignore', 'inherit', 'inherit'] });
 }
 
@@ -65,15 +66,23 @@ export async function ensureDeployed(rpcUrl: string, accounts: ReturnType<typeof
     const code = await pub.getCode({ address: existing.escrow as `0x${string}` }).catch(() => undefined);
     if (code && code !== '0x') return existing;
   }
-  const deployer = privateKeyToAccount(accounts.deployer.privateKey);
+  const lf = await deployLocal(rpcUrl, accounts);
+  writeFileSync(LOCAL_FILE, JSON.stringify(lf, null, 2), { mode: 0o600 });
+  return lf;
+}
+
+/** Deploys MOCK token + escrow and mints to buyer. Returns the local deployment record (does not write files). */
+export async function deployLocal(rpcUrl: string, accounts: Record<string, { address: `0x${string}`; privateKey: Hex }>): Promise<LocalFileT> {
+  const pub = createPublicClient({ chain: foundry, transport: http(rpcUrl) }) as PublicClient;
+  const deployer = privateKeyToAccount(accounts.deployer!.privateKey);
   const w = createWalletClient({ account: deployer, chain: foundry, transport: http(rpcUrl) });
   const tokenHash = await w.deployContract({ abi: mockUsd8Abi, bytecode: mockUsd8Bytecode });
   const token = (await pub.waitForTransactionReceipt({ hash: tokenHash })).contractAddress!;
   const escrowHash = await w.deployContract({ abi: proofPayEscrowAbi, bytecode: proofPayEscrowBytecode, args: [token, deployer.address] });
   const er = await pub.waitForTransactionReceipt({ hash: escrowHash });
-  const mint = await w.writeContract({ address: token, abi: mockUsd8Abi, functionName: 'mint', args: [accounts.buyer.address, 1_000_000_000n] });
+  const mint = await w.writeContract({ address: token, abi: mockUsd8Abi, functionName: 'mint', args: [accounts.buyer!.address, 1_000_000_000n] });
   await pub.waitForTransactionReceipt({ hash: mint });
-  const lf: LocalFileT = {
+  return {
     warning: 'LOCAL DEVELOPMENT ONLY. Generated keys for Anvil. Never fund or reuse on any real network.',
     chainId: 31337,
     rpcUrl,
@@ -82,8 +91,6 @@ export async function ensureDeployed(rpcUrl: string, accounts: ReturnType<typeof
     deployBlock: Number(er.blockNumber),
     accounts,
   };
-  writeFileSync(LOCAL_FILE, JSON.stringify(lf, null, 2), { mode: 0o600 });
-  return lf;
 }
 
 export function resetRuntime() {

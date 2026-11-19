@@ -5,20 +5,20 @@ import { join } from 'node:path';
 import { createPublicClient, http, getAddress, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { z } from 'zod';
-import { DATA_DIR, loadConfig } from '../../src/config.ts';
+import { DATA_DIR, loadConfig, type Config } from '../../src/config.ts';
 import { openDb } from '../../src/adapters/db/sqlite.ts';
 import { chainFor } from '../../src/adapters/chain/chains.ts';
 import { logger } from '../../src/logger.ts';
 import { DemoProvider, ProviderError } from './provider.ts';
 
-export async function buildProviderServer() {
-  const cfg = loadConfig();
+export async function buildProviderServer(opts: { cfg?: Config; dataDir?: string } = {}) {
+  const cfg = opts.cfg ?? loadConfig();
   const key = cfg.secrets.providerSignerKey;
   if (!key) throw new Error('provider signer key missing (PROVIDER_SIGNER_PRIVATE_KEY or local.json)');
   const paymentAddress = cfg.roles.provider;
   if (!paymentAddress) throw new Error('provider payment address missing (PROVIDER_PAYMENT_ADDRESS)');
   const client = createPublicClient({ chain: chainFor(cfg), transport: http(cfg.rpcUrl, { timeout: 15_000, retryCount: 2 }) });
-  const db = openDb(join(DATA_DIR, 'provider.db'), { appSchema: false });
+  const db = openDb(join(opts.dataDir ?? DATA_DIR, 'provider.db'), { appSchema: false });
   const provider = new DemoProvider({
     db,
     client,
