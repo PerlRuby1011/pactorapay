@@ -5,12 +5,14 @@ import type { Config } from '../src/config.ts';
 import { chainFor } from '../src/adapters/chain/chains.ts';
 
 /** Scripted on-chain buyer/reviewer actions for demos and E2E tests (local keys only). */
-export function actors(cfg: Config, client: PublicClient) {
-  if (!cfg.localKeys) throw new Error('scripted buyer/reviewer actions require local mode');
+export function actors(cfg: Config, client: PublicClient, keys?: { buyer: Hex; reviewer: Hex }) {
+  const keyFor = (role: 'buyer' | 'reviewer') => keys?.[role] ?? (cfg.localKeys?.[role] as Hex | undefined);
+  if (!keyFor('buyer') || !keyFor('reviewer'))
+    throw new Error('buyer/reviewer keys required (local mode or explicit)');
   const chain = chainFor(cfg);
-  const wallet = (role: string) =>
+  const wallet = (role: 'buyer' | 'reviewer') =>
     createWalletClient({
-      account: privateKeyToAccount(cfg.localKeys![role] as Hex),
+      account: privateKeyToAccount(keyFor(role)!),
       chain,
       transport: http(cfg.rpcUrl),
     });
@@ -27,7 +29,7 @@ export function actors(cfg: Config, client: PublicClient) {
     reviewer,
     async createFundedInvoice(
       shipmentLabel: string,
-      o: { budget?: bigint; grant?: boolean; perCap?: bigint; totalCap?: bigint } = {},
+      o: { budget?: bigint; grant?: boolean; perCap?: bigint; totalCap?: bigint; principal?: bigint } = {},
     ) {
       const now = (await client.getBlock()).timestamp;
       const allowance = await client.readContract({
@@ -36,13 +38,15 @@ export function actors(cfg: Config, client: PublicClient) {
         functionName: 'allowance',
         args: [buyer.account.address, cfg.escrow],
       });
-      if (allowance < 10n ** 12n)
+      const need = (o.principal ?? 20_000_000n) + (o.budget ?? 500_000n);
+      if (allowance < need)
         await wait(
           await buyer.writeContract({
             address: cfg.token,
             abi: mockUsd8Abi,
             functionName: 'approve',
-            args: [cfg.escrow, maxUint256],
+            // local mock: unlimited; real token: approve exactly what this invoice needs
+            args: [cfg.escrow, cfg.tokenIsMock ? maxUint256 : need],
           }),
         );
       const terms = {
@@ -50,7 +54,7 @@ export function actors(cfg: Config, client: PublicClient) {
         reviewer: getAddress(cfg.roles.reviewer!),
         provider: getAddress(cfg.roles.provider!),
         providerSigner: getAddress(cfg.roles.providerSigner!),
-        principal: 20_000_000n, // 20 (illustrative)
+        principal: o.principal ?? 20_000_000n, // 20 (illustrative)
         shipmentId: labelId(shipmentLabel),
         evidenceType: labelId('TEMPERATURE_LOG_V1'),
         minTempTenthsC: 20,

@@ -202,13 +202,27 @@ export async function buildAppServer(c: Container = buildContainer()) {
   app.get('/api/invoices/:id', async (req) => {
     const id = BigInt(idParam.parse(req.params).id);
     const inv = await reader.invoice(id);
-    const [block, reviewDeadline] = await Promise.all([client.getBlock(), reader.reviewDeadline(id)]);
+    const [block, reviewDeadline, finalizedBlock] = await Promise.all([
+      client.getBlock(),
+      reader.reviewDeadline(id),
+      client
+        .getBlock({ blockTag: 'finalized' })
+        .then((b) => b.number)
+        .catch(() => null),
+    ]);
     const shipment = loadShipments().find(
       (s) => labelId(s.label).toLowerCase() === inv.terms.shipmentId.toLowerCase(),
     );
-    const opList = ops
-      .listByInvoice(id)
-      .map((o) => ({ ...o, rawTx: undefined, explorer: o.txHash ? explorerTx(cfg, o.txHash) : null }));
+    const opList = ops.listByInvoice(id).map((o) => ({
+      ...o,
+      rawTx: undefined,
+      explorer: o.txHash ? explorerTx(cfg, o.txHash) : null,
+      // Sequencer confirmation vs L1-backed finality are reported separately (docs/OPERATIONS.md).
+      finalized:
+        o.status === 'confirmed' && o.blockNumber !== null && finalizedBlock !== null
+          ? o.blockNumber <= finalizedBlock
+          : false,
+    }));
     const reports = evidence.reportsForInvoice(id).map((r) => ({
       requestId: r.requestId,
       observedMinTenthsC: r.report.observedMinTenthsC,
@@ -237,6 +251,8 @@ export async function buildAppServer(c: Container = buildContainer()) {
     return json({
       invoice: inv,
       chainTime: block.timestamp,
+      headBlock: block.number,
+      finalizedBlock,
       reviewDeadline,
       reviewReasons: describeReasons(inv.reviewReasons),
       shipment: shipment

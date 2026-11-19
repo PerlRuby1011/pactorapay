@@ -130,6 +130,8 @@ export interface InvoiceDetail {
     };
   };
   chainTime: string;
+  headBlock: string;
+  finalizedBlock: string | null;
   reviewDeadline: string;
   reviewReasons: string[];
   shipment: { label: string; scenario: string; description: string } | null;
@@ -141,6 +143,7 @@ export interface InvoiceDetail {
     explorer: string | null;
     errorMessage: string | null;
     requestId: string | null;
+    finalized: boolean;
   }[];
   reports: {
     requestId: string;

@@ -764,6 +764,11 @@ function InvoiceScreen(props: {
                 <td>{o.kind.replace('_', ' ')}</td>
                 <td className={`st-${o.status}`}>
                   {plainOp(o.status)}
+                  {o.status === 'confirmed' && cfg.mode === 'aevum'
+                    ? o.finalized
+                      ? ' · L1 finalized'
+                      : ' · sequencer-confirmed, L1 finality pending'
+                    : ''}
                   {o.errorMessage && o.status === 'failed' ? ` — ${o.errorMessage}` : ''}
                 </td>
                 <td>
