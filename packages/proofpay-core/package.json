@@ -1,0 +1,9 @@
+{
+  "name": "@proofpay/core",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Canonical ProofPay ABI, EIP-712 types, report/quote schemas and a thin typed viem client.",
+  "exports": { ".": "./src/index.ts" },
+  "peerDependencies": { "viem": "^2.57.0", "zod": "^4.6.0" }
+}

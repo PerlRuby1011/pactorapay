@@ -1,0 +1,7 @@
+contracts/
+node_modules/
+dist/
+package-lock.json
+packages/proofpay-core/src/abi.ts
+data/runtime/
+*.md

@@ -1,0 +1,143 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { z } from 'zod';
+import { getAddress, type Address, type Hex } from 'viem';
+
+/**
+ * Runtime configuration. Two modes:
+ *  - local: Anvil + MOCK token; addresses and *generated local-only* keys come from data/runtime/local.json
+ *  - aevum: Aevum testnet; addresses and keys come only from environment variables (never from files in git)
+ */
+export const ROOT = resolve(import.meta.dirname, '..');
+export const DATA_DIR = resolve(process.env.PROOFPAY_DATA_DIR ?? join(ROOT, 'data', 'runtime'));
+export const LOCAL_FILE = join(DATA_DIR, 'local.json');
+
+const hexKey = z.string().regex(/^0x[0-9a-fA-F]{64}$/);
+const addr = z.string().regex(/^0x[0-9a-fA-F]{40}$/);
+
+export const LocalFile = z.object({
+  warning: z.string(),
+  chainId: z.number(),
+  rpcUrl: z.string(),
+  token: addr,
+  escrow: addr,
+  deployBlock: z.number(),
+  accounts: z.record(z.string(), z.object({ address: addr, privateKey: hexKey })),
+});
+export type LocalFileT = z.infer<typeof LocalFile>;
+
+export interface Config {
+  mode: 'local' | 'aevum';
+  chainId: number;
+  rpcUrl: string;
+  explorerUrl: string | null;
+  token: Address;
+  tokenIsMock: boolean;
+  escrow: Address;
+  deployBlock: bigint;
+  confirmations: number;
+  providerUrl: string;
+  providerPublicOrigin: string;
+  appPort: number;
+  providerPort: number;
+  allowedOrigins: string[];
+  agentMode: 'rule' | 'claude';
+  anthropicModel: string;
+  agentEffort: 'low' | 'medium' | 'high';
+  /** Role addresses known to this deployment (public). */
+  roles: Partial<Record<'deployer' | 'buyer' | 'supplier' | 'reviewer' | 'provider' | 'providerSigner' | 'agent' | 'attacker', Address>>;
+  /** Server-side secrets. Never sent to the UI or logged. */
+  secrets: { agentKey?: Hex; providerSignerKey?: Hex; attackerKey?: Hex };
+  /** Local-only: demo keys for scripted demos (buyer, reviewer). Undefined in aevum mode. */
+  localKeys?: Record<string, Hex>;
+}
+
+export function readLocalFile(): LocalFileT | null {
+  if (!existsSync(LOCAL_FILE)) return null;
+  return LocalFile.parse(JSON.parse(readFileSync(LOCAL_FILE, 'utf8')));
+}
+
+const env = (k: string) => (process.env[k] && process.env[k]!.trim() !== '' ? process.env[k]!.trim() : undefined);
+
+export function loadConfig(): Config {
+  const mode = (env('PROOFPAY_MODE') ?? 'local') as 'local' | 'aevum';
+  const common = {
+    confirmations: Number(env('CONFIRMATIONS') ?? (mode === 'local' ? 1 : 2)),
+    providerUrl: env('PROVIDER_URL') ?? 'http://127.0.0.1:8788',
+    providerPublicOrigin: env('PROVIDER_PUBLIC_ORIGIN') ?? 'http://127.0.0.1:8788',
+    appPort: Number(env('APP_PORT') ?? 8787),
+    providerPort: Number(env('PROVIDER_PORT') ?? 8788),
+    allowedOrigins: (env('ALLOWED_ORIGINS') ?? 'http://127.0.0.1:5173,http://localhost:5173').split(','),
+    agentMode: (env('AGENT_MODE') ?? 'rule') as 'rule' | 'claude',
+    anthropicModel: env('ANTHROPIC_MODEL') ?? 'claude-opus-5-5',
+    agentEffort: (env('AGENT_EFFORT') ?? 'low') as 'low' | 'medium' | 'high',
+  };
+
+  if (mode === 'local') {
+    const lf = readLocalFile();
+    if (!lf) throw new Error(`Local mode: ${LOCAL_FILE} not found. Run \`npm run local:up\` first.`);
+    const a = (r: string) => (lf.accounts[r] ? getAddress(lf.accounts[r]!.address) : undefined);
+    const k = (r: string) => lf.accounts[r]?.privateKey as Hex | undefined;
+    return {
+      mode,
+      chainId: lf.chainId,
+      rpcUrl: env('RPC_URL') ?? lf.rpcUrl,
+      explorerUrl: null,
+      token: getAddress(lf.token),
+      tokenIsMock: true,
+      escrow: getAddress(lf.escrow),
+      deployBlock: BigInt(lf.deployBlock),
+      ...common,
+      roles: {
+        deployer: a('deployer'),
+        buyer: a('buyer'),
+        supplier: a('supplier'),
+        reviewer: a('reviewer'),
+        provider: a('provider'),
+        providerSigner: a('providerSigner'),
+        agent: a('agent'),
+        attacker: a('attacker'),
+      },
+      secrets: { agentKey: k('agent'), providerSignerKey: k('providerSigner'), attackerKey: k('attacker') },
+      localKeys: Object.fromEntries(Object.entries(lf.accounts).map(([r, v]) => [r, v.privateKey as Hex])),
+    };
+  }
+
+  const req = (k: string) => {
+    const v = env(k);
+    if (!v) throw new Error(`aevum mode: missing required env ${k} (see .env.example)`);
+    return v;
+  };
+  const optKey = (k: string) => {
+    const v = env(k);
+    if (v && !hexKey.safeParse(v).success) throw new Error(`${k} is not a 32-byte hex key`);
+    return v as Hex | undefined;
+  };
+  const optAddr = (k: string) => (env(k) ? getAddress(env(k)!) : undefined);
+  return {
+    mode,
+    chainId: Number(env('CHAIN_ID') ?? 44005),
+    rpcUrl: env('RPC_URL') ?? 'https://rpc-test.qday.info',
+    explorerUrl: env('EXPLORER_URL') ?? 'https://explorer-test.qday.info',
+    token: getAddress(env('TOKEN_ADDRESS') ?? '0x456569838f1d43009A91ebA4263147Afd7233483'),
+    tokenIsMock: false,
+    escrow: getAddress(req('ESCROW_ADDRESS')),
+    deployBlock: BigInt(env('DEPLOY_BLOCK') ?? 0),
+    ...common,
+    roles: {
+      buyer: optAddr('BUYER_ADDRESS'),
+      supplier: optAddr('SUPPLIER_ADDRESS'),
+      reviewer: optAddr('REVIEWER_ADDRESS'),
+      provider: optAddr('PROVIDER_PAYMENT_ADDRESS'),
+      providerSigner: optAddr('PROVIDER_SIGNER_ADDRESS'),
+      agent: optAddr('AGENT_ADDRESS'),
+    },
+    secrets: {
+      agentKey: optKey('AGENT_PRIVATE_KEY'),
+      providerSignerKey: optKey('PROVIDER_SIGNER_PRIVATE_KEY'),
+    },
+  };
+}
+
+export const explorerTx = (c: Config, hash: string) => (c.explorerUrl ? `${c.explorerUrl}/tx/${hash}` : null);
+export const explorerAddr = (c: Config, a: string) => (c.explorerUrl ? `${c.explorerUrl}/address/${a}` : null);
