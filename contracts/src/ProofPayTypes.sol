@@ -153,9 +153,8 @@ library ProofPayTypes {
     function hashReport(TemperatureReport calldata r) internal pure returns (bytes32) {
         // Split encoding keeps the stack shallow; equivalent to a single abi.encode of all fields
         // because every member is a static 32-byte word.
-        bytes memory head = abi.encode(
-            REPORT_TYPEHASH, r.invoiceId, r.shipmentId, r.evidenceType, r.provider, r.requestId
-        );
+        bytes memory head =
+            abi.encode(REPORT_TYPEHASH, r.invoiceId, r.shipmentId, r.evidenceType, r.provider, r.requestId);
         bytes memory tail = abi.encode(
             r.observedMinTenthsC,
             r.observedMaxTenthsC,

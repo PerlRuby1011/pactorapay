@@ -182,7 +182,9 @@ contract ProofPayEscrowTest is Base {
         // Build the digest explicitly for chain 1 (same contract address) instead of relying on vm.chainId.
         bytes32 ds1 = keccak256(
             abi.encode(
-                keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
+                keccak256(
+                    "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"
+                ),
                 keccak256("ProofPayEscrow"),
                 keccak256("1"),
                 uint256(1),
@@ -207,7 +209,9 @@ contract ProofPayEscrowTest is Base {
         // sanity: the same construction with the real chain id reproduces the contract's digest
         bytes32 dsReal = keccak256(
             abi.encode(
-                keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
+                keccak256(
+                    "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"
+                ),
                 keccak256("ProofPayEscrow"),
                 keccak256("1"),
                 block.chainid,
@@ -215,7 +219,8 @@ contract ProofPayEscrowTest is Base {
             )
         );
         assertEq(keccak256(abi.encodePacked("\x19\x01", dsReal, structHash)), escrow.quoteDigest(q));
-        (uint8 v, bytes32 rr, bytes32 ss) = vm.sign(signerKey, keccak256(abi.encodePacked("\x19\x01", ds1, structHash)));
+        (uint8 v, bytes32 rr, bytes32 ss) =
+            vm.sign(signerKey, keccak256(abi.encodePacked("\x19\x01", ds1, structHash)));
         bytes memory sig = abi.encodePacked(rr, ss, v);
         vm.prank(agent);
         vm.expectRevert(ProofPayEscrow.InvalidSignature.selector);
@@ -365,20 +370,30 @@ contract ProofPayEscrowTest is Base {
 
         r = goodReport(id, RID);
         r.shipmentId = keccak256("other");
-        _expectReportRevert(id, r, signerKey, abi.encodeWithSelector(ProofPayEscrow.ReportInvalid.selector, 1));
+        _expectReportRevert(
+            id, r, signerKey, abi.encodeWithSelector(ProofPayEscrow.ReportInvalid.selector, 1)
+        );
         r = goodReport(id, keccak256("never-paid"));
-        _expectReportRevert(id, r, signerKey, abi.encodeWithSelector(ProofPayEscrow.ReportInvalid.selector, 3));
+        _expectReportRevert(
+            id, r, signerKey, abi.encodeWithSelector(ProofPayEscrow.ReportInvalid.selector, 3)
+        );
         r = goodReport(id, RID);
         r.observedMinTenthsC = 70;
         r.observedMaxTenthsC = 60;
-        _expectReportRevert(id, r, signerKey, abi.encodeWithSelector(ProofPayEscrow.ReportInvalid.selector, 7));
+        _expectReportRevert(
+            id, r, signerKey, abi.encodeWithSelector(ProofPayEscrow.ReportInvalid.selector, 7)
+        );
         r = goodReport(id, RID);
         r.coverageEnd = r.coverageStart;
-        _expectReportRevert(id, r, signerKey, abi.encodeWithSelector(ProofPayEscrow.ReportInvalid.selector, 8));
+        _expectReportRevert(
+            id, r, signerKey, abi.encodeWithSelector(ProofPayEscrow.ReportInvalid.selector, 8)
+        );
         r = goodReport(id, RID);
         r.issuedAt = uint64(block.timestamp + 1);
         r.coverageEnd = t0 - 1 hours;
-        _expectReportRevert(id, r, signerKey, abi.encodeWithSelector(ProofPayEscrow.ReportInvalid.selector, 9));
+        _expectReportRevert(
+            id, r, signerKey, abi.encodeWithSelector(ProofPayEscrow.ReportInvalid.selector, 9)
+        );
 
         // garbage signature with the *real* nonce/request must not consume them
         (, uint256 evilKey) = makeAddrAndKey("evil");
@@ -608,7 +623,9 @@ contract ProofPayEscrowTest is Base {
         escrow.submitEvidence(id, r, sig);
     }
 
-    function _expectQuoteRevert(uint256 id, T.EvidenceQuote memory q, uint256 key, bytes memory err) internal {
+    function _expectQuoteRevert(uint256 id, T.EvidenceQuote memory q, uint256 key, bytes memory err)
+        internal
+    {
         bytes memory sig = signQuote(q, key);
         vm.prank(agent);
         vm.expectRevert(err);

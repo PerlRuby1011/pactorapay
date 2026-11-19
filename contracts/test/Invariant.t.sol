@@ -194,7 +194,8 @@ contract InvariantTest is Base {
     function invariant_conservation() public view {
         assertEq(
             handler.ghostIn(),
-            escrow.totalLiabilities() + handler.ghostToSupplier() + handler.ghostToBuyer() + handler.ghostToProvider()
+            escrow.totalLiabilities() + handler.ghostToSupplier() + handler.ghostToBuyer()
+                + handler.ghostToProvider()
         );
     }
 

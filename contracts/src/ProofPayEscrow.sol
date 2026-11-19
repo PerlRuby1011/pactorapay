@@ -110,7 +110,15 @@ contract ProofPayEscrow is EIP712, ReentrancyGuard, Pausable, Ownable2Step {
         inv.buyer = msg.sender;
         inv.state = T.State.Created;
         emit InvoiceCreated(
-            id, msg.sender, t.supplier, t.reviewer, t.provider, t.providerSigner, t.principal, t.shipmentId, t.evidenceType
+            id,
+            msg.sender,
+            t.supplier,
+            t.reviewer,
+            t.provider,
+            t.providerSigner,
+            t.principal,
+            t.shipmentId,
+            t.evidenceType
         );
     }
 
@@ -121,8 +129,8 @@ contract ProofPayEscrow is EIP712, ReentrancyGuard, Pausable, Ownable2Step {
         uint128 amount = inv.terms.principal;
         inv.state = T.State.Funded;
         totalLiabilities += amount;
-        _pull(msg.sender, amount);
         emit PrincipalFunded(id, amount);
+        _pull(msg.sender, amount);
     }
 
     function fundEvidenceBudget(uint256 id, uint128 amount) external nonReentrant whenNotPaused {
@@ -131,8 +139,8 @@ contract ProofPayEscrow is EIP712, ReentrancyGuard, Pausable, Ownable2Step {
         if (amount == 0) revert InvalidAmount();
         inv.budgetDeposited += amount;
         totalLiabilities += amount;
-        _pull(msg.sender, amount);
         emit EvidenceBudgetFunded(id, amount, inv.budgetDeposited);
+        _pull(msg.sender, amount);
     }
 
     function grantAgent(
@@ -175,7 +183,15 @@ contract ProofPayEscrow is EIP712, ReentrancyGuard, Pausable, Ownable2Step {
         T.Grant storage g = inv.grant;
         address old = g.agent;
         uint32 version = g.version + 1;
-        inv.grant = T.Grant({agent: address(0), actions: 0, version: version, expiry: 0, perPurchaseCap: 0, totalCap: 0, spent: 0});
+        inv.grant = T.Grant({
+            agent: address(0),
+            actions: 0,
+            version: version,
+            expiry: 0,
+            perPurchaseCap: 0,
+            totalCap: 0,
+            spent: 0
+        });
         emit AgentRevoked(id, old, version);
     }
 
@@ -188,7 +204,9 @@ contract ProofPayEscrow is EIP712, ReentrancyGuard, Pausable, Ownable2Step {
 
     function claimDeadlineRefund(uint256 id) external nonReentrant {
         T.Invoice storage inv = _onlyBuyer(id);
-        if (inv.state != T.State.Funded && inv.state != T.State.EvidenceRequested) revert InvalidState(inv.state);
+        if (inv.state != T.State.Funded && inv.state != T.State.EvidenceRequested) {
+            revert InvalidState(inv.state);
+        }
         if (block.timestamp <= inv.terms.settlementDeadline) revert DeadlineNotReached();
         _refund(id, inv, T.FINAL_SETTLEMENT_DEADLINE);
     }
@@ -200,8 +218,8 @@ contract ProofPayEscrow is EIP712, ReentrancyGuard, Pausable, Ownable2Step {
         if (amount == 0) revert NothingToWithdraw();
         inv.budgetWithdrawn += amount;
         totalLiabilities -= amount;
-        token.safeTransfer(inv.buyer, amount);
         emit EvidenceBudgetWithdrawn(id, inv.buyer, amount);
+        token.safeTransfer(inv.buyer, amount);
     }
 
     // ================================================================ agent
@@ -212,7 +230,9 @@ contract ProofPayEscrow is EIP712, ReentrancyGuard, Pausable, Ownable2Step {
         whenNotPaused
     {
         T.Invoice storage inv = _invoice(id);
-        if (inv.state != T.State.Funded && inv.state != T.State.EvidenceRequested) revert InvalidState(inv.state);
+        if (inv.state != T.State.Funded && inv.state != T.State.EvidenceRequested) {
+            revert InvalidState(inv.state);
+        }
         T.InvoiceTerms storage t = inv.terms;
         if (block.timestamp > t.settlementDeadline) revert DeadlinePassed();
         T.Grant storage g = _requireAgent(inv, T.ACTION_PURCHASE);
@@ -225,7 +245,9 @@ contract ProofPayEscrow is EIP712, ReentrancyGuard, Pausable, Ownable2Step {
         if (block.timestamp > q.expiry) revert QuoteInvalid(4);
         if (q.requestId == bytes32(0) || _purchases[q.requestId].invoiceId != 0) revert QuoteInvalid(5);
         if (q.price == 0 || q.price > g.perPurchaseCap) revert QuoteInvalid(6);
-        uint128 price = uint128(q.price); // safe: <= perPurchaseCap (uint128)
+        // casting to 'uint128' is safe because q.price <= g.perPurchaseCap, which is a uint128
+        // forge-lint: disable-next-line(unsafe-typecast)
+        uint128 price = uint128(q.price);
         if (g.spent + price > g.totalCap) revert QuoteInvalid(7);
         if (price > _unusedBudget(inv)) revert QuoteInvalid(8);
         _requireSignature(T.hashQuote(q), sig, t.providerSigner);
@@ -445,24 +467,27 @@ contract ProofPayEscrow is EIP712, ReentrancyGuard, Pausable, Ownable2Step {
     function _enterReview(uint256 id, T.Invoice storage inv, uint8 reasons) internal {
         inv.state = T.State.ReviewRequired;
         inv.reviewReasons = reasons;
-        inv.reviewRequestedAt = uint64(block.timestamp);
-        emit ReviewRequested(id, reasons, uint64(block.timestamp) + inv.terms.reviewWindow);
+        // casting to 'uint64' is safe because block timestamps fit in uint64 for ~5e11 years
+        // forge-lint: disable-next-line(unsafe-typecast)
+        uint64 nowTs = uint64(block.timestamp);
+        inv.reviewRequestedAt = nowTs;
+        emit ReviewRequested(id, reasons, nowTs + inv.terms.reviewWindow);
     }
 
     function _release(uint256 id, T.Invoice storage inv, uint8 finalReason) internal {
         uint128 amount = inv.terms.principal;
         inv.state = T.State.Released;
         totalLiabilities -= amount;
-        token.safeTransfer(inv.terms.supplier, amount);
         emit Released(id, inv.terms.supplier, amount, finalReason);
+        token.safeTransfer(inv.terms.supplier, amount);
     }
 
     function _refund(uint256 id, T.Invoice storage inv, uint8 finalReason) internal {
         uint128 amount = inv.terms.principal;
         inv.state = T.State.Refunded;
         totalLiabilities -= amount;
-        token.safeTransfer(inv.buyer, amount);
         emit Refunded(id, inv.buyer, amount, finalReason);
+        token.safeTransfer(inv.buyer, amount);
     }
 
     function _pull(address from, uint128 amount) internal {

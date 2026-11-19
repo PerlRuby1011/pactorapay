@@ -1,0 +1,70 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: foundry-rs/foundry-toolchain@v1
+        with: { version: v1.9.0 }
+      - name: forge fmt --check
+        working-directory: contracts
+        run: forge fmt --check src test
+      - name: forge build (shanghai, pinned solc)
+        working-directory: contracts
+        run: forge build --sizes
+      - name: forge test (unit, fuzz, invariant)
+        working-directory: contracts
+        run: forge test --profile ci -vv
+      - name: generated ABI/bytecode are up to date
+        run: node scripts/gen-abi.mjs --check
+
+  slither:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: foundry-rs/foundry-toolchain@v1
+        with: { version: v1.9.0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install slither-analyzer==0.10.4
+      - name: slither (fails on high severity; triage in docs/SECURITY.md)
+        working-directory: contracts
+        run: slither . --filter-paths "lib/|test/|src/mocks/" --exclude-dependencies --fail-high
+
+  app:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22.22.2', cache: npm }
+      - uses: foundry-rs/foundry-toolchain@v1
+        with: { version: v1.9.0 }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: node scripts/scan-secrets.mjs
+      - name: vitest (unit + Anvil integration/fault tests)
+        run: npm test
+        env: { LOG_LEVEL: silent }
+      - run: npm run -w app build
+
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: gitleaks (full history)
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.29.1/gitleaks_8.29.1_linux_x64.tar.gz | tar -xz gitleaks
+          ./gitleaks detect --source . --config .gitleaks.toml --redact --verbose
