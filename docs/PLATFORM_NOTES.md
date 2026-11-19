@@ -1,0 +1,45 @@
+# Platform notes: QDay Aevum testnet
+
+Three columns of truth are kept apart: **published** (what QDay pages say), **verified** (what we observed
+ourselves, with method and date), and **unknown**. Re-verify before submission.
+
+## Published (read 2026-11-18)
+
+| Claim | Source |
+|-------|--------|
+| Chain ID 44005, gas token tQDAY, tUSD8 ERC-20 with 6 decimals at `0x456569838f1d43009A91ebA4263147Afd7233483` | https://qday.io/builder-challenge |
+| RPC `https://rpc-test.qday.info`, explorer `https://explorer-test.qday.info`, faucet `https://faucet.qday.info` | https://wiki.qday.info/Knowledge/technical/developer-guide/getting-started/ |
+| "EVM-compatible"; Foundry/Hardhat/viem/wagmi work by changing the RPC | same |
+| `@qday-io/sdk`, `@qday-io/cli` not on npm; planned Q1 2027; SDK snippets show the planned API | getting-started, erc-4337-development, ai-agent-development pages |
+| Smart accounts, session keys, stablecoin paymaster described as live on testnet; **no EntryPoint, bundler, factory, paymaster or session-key module address published** ("will be published in the docs") | https://wiki.qday.info/Knowledge/technical/developer-guide/erc-4337-development/ |
+| x402 facilitator described as live on testnet; **no facilitator URL or endpoint published**; ERC-8004 not mentioned | https://wiki.qday.info/Knowledge/technical/developer-guide/ai-agent-development/ |
+| Challenge: build Nov 16 – Dec 11; submissions close **Dec 11 08:00 UTC**; judging Dec 12–14; Demo Day **Dec 15 06:00 UTC**; top 5 give 3–5 min live demos; at least one member attends | https://qday.io/builder-challenge |
+| Submission: public GitHub repo; evidence of Aevum integration (e.g. testnet contracts); live deployment (demo, prototype UI or Docker image); docs covering problem, architecture, workflows, technologies. All settlement on Aevum testnet | same |
+| Scoring (100): innovation 20, UX/presentation 15, technical/platform integration 15, utility 15, safety/trust/controls 15, demo 10, documentation 10 | same |
+| Mainnet: Q1 2027 target (treat as changeable) | erc-4337 / ai-agent pages |
+
+## Independently verified (2026-11-18, read-only JSON-RPC against `https://rpc-test.qday.info`)
+
+| Fact | Method | Result |
+|------|--------|--------|
+| Chain ID | `eth_chainId` | `0xabe5` = **44005** ✅ |
+| Client | `web3_clientVersion` | `cdk-erigon/2.0-qday-v2.61.19-validium-…` (Polygon CDK / validium stack) |
+| tUSD8 has code | `eth_getCode` | non-empty ✅ |
+| tUSD8 decimals | `eth_call decimals()` | **6** ✅ |
+| tUSD8 symbol / name | `eth_call symbol()`, `name()` | `tUSD8` / `tUSD8` ✅ |
+| tUSD8 is an **upgradeable proxy** | bytecode selectors include `upgradeTo`, `upgradeToAndCall`, `implementation`, `changeAdmin`, `admin` | Token behavior can change under us (see THREAT_MODEL T10) |
+| `PUSH0` (Shanghai) | `eth_call` with init code `0x5f5ff3` | supported ✅ |
+| `TSTORE` / `MCOPY` / `BLOBHASH` (Cancun) | `eth_call` with init code using each opcode | **`invalid opcode`** ❌ |
+| `CHAINID`, `BASEFEE` | `eth_call` | supported; CHAINID returns 44005 |
+| Block tags `safe`, `finalized` | `eth_getBlockByNumber` | accepted |
+| Gas price | `eth_gasPrice` | `0x3b9aca00` (1 gwei) at time of check |
+
+**Consequences:** contracts compile with `evm_version = "shanghai"`; no transient-storage
+`ReentrancyGuardTransient`, no `mcopy`. The re-verification script is `scripts/verify-platform.mjs`.
+
+## Unknown / not yet verified
+
+- ECDSA `ecrecover` precompile behavior on this stack (expected standard; verified only by the Aevum smoke test once deployed).
+- Post-quantum transaction signing support: not verified. ProofPay reports are **ECDSA EIP-712** signatures. We make no post-quantum claim.
+- Confirmation/finality semantics of `safe`/`finalized` on a validium (how far they trail `latest`); measured during the Aevum smoke run.
+- Any working AA / session-key / x402 / ERC-8004 endpoint. Until documented working endpoints and contracts exist, ProofPay uses EOAs plus its **own contract-enforced agent grant**, which is *not* a QDay-native session key.
