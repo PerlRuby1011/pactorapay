@@ -29,9 +29,17 @@ function Root() {
   };
   const wagmiConfig = useMemo(() => (cfg ? makeWagmiConfig(cfg, role) : null), [cfg, role]);
   useEffect(() => {
-    api.config().then(setCfg).catch((e) => setErr(String(e.message)));
+    api
+      .config()
+      .then(setCfg)
+      .catch((e) => setErr(String(e.message)));
   }, []);
-  if (err) return <div className="boot">Cannot reach the ProofPay API: {err}. Is <code>npm run local:up</code> running?</div>;
+  if (err)
+    return (
+      <div className="boot">
+        Cannot reach the ProofPay API: {err}. Is <code>npm run local:up</code> running?
+      </div>
+    );
   if (!cfg || !wagmiConfig) return <div className="boot">Loading…</div>;
   return (
     <WagmiProvider key={role} config={wagmiConfig} reconnectOnMount={false}>

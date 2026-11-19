@@ -80,7 +80,10 @@ export const formatUsd8 = (units: bigint): string => {
   const neg = units < 0n;
   const u = neg ? -units : units;
   const whole = u / 1_000_000n;
-  const frac = (u % 1_000_000n).toString().padStart(6, '0').replace(/0{1,4}$/, '');
+  const frac = (u % 1_000_000n)
+    .toString()
+    .padStart(6, '0')
+    .replace(/0{1,4}$/, '');
   return `${neg ? '-' : ''}${whole}.${frac.length < 2 ? frac.padEnd(2, '0') : frac}`;
 };
 

@@ -10,7 +10,13 @@ const Shipment = z.object({
   description: z.string(),
   baseTenthsC: z.number().int(),
   wobbleTenthsC: z.number().int().min(0),
-  spikes: z.array(z.object({ atFraction: z.number().min(0).max(1), durationSec: z.number().int().positive(), peakTenthsC: z.number().int() })),
+  spikes: z.array(
+    z.object({
+      atFraction: z.number().min(0).max(1),
+      durationSec: z.number().int().positive(),
+      peakTenthsC: z.number().int(),
+    }),
+  ),
   coverage: z.object({ startOffsetSec: z.number().int().min(0), endOffsetSec: z.number().int().min(0) }),
   notes: z.string().max(4000),
 });

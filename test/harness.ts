@@ -18,7 +18,13 @@ export async function startStack(opts: { providerPort?: number } = {}) {
   const accounts = Object.fromEntries(
     ROLES.map((r, i) => {
       const a = mnemonicToAccount(mnemonic, { addressIndex: i });
-      return [r, { address: a.address, privateKey: `0x${Buffer.from(a.getHdKey().privateKey!).toString('hex')}` as Hex }];
+      return [
+        r,
+        {
+          address: a.address,
+          privateKey: `0x${Buffer.from(a.getHdKey().privateKey!).toString('hex')}` as Hex,
+        },
+      ];
     }),
   );
   const anvil: ChildProcess = startAnvil(mnemonic, port, { stateFile: null });
@@ -79,7 +85,11 @@ export async function startStack(opts: { providerPort?: number } = {}) {
 export type Stack = Awaited<ReturnType<typeof startStack>>;
 
 export async function rpc(url: string, method: string, params: unknown[] = []) {
-  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  });
   const j = (await r.json()) as { result?: unknown; error?: { message: string } };
   if (j.error) throw new Error(j.error.message);
   return j.result;

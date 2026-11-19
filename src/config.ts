@@ -45,7 +45,12 @@ export interface Config {
   anthropicModel: string;
   agentEffort: 'low' | 'medium' | 'high';
   /** Role addresses known to this deployment (public). */
-  roles: Partial<Record<'deployer' | 'buyer' | 'supplier' | 'reviewer' | 'provider' | 'providerSigner' | 'agent' | 'attacker', Address>>;
+  roles: Partial<
+    Record<
+      'deployer' | 'buyer' | 'supplier' | 'reviewer' | 'provider' | 'providerSigner' | 'agent' | 'attacker',
+      Address
+    >
+  >;
   /** Server-side secrets. Never sent to the UI or logged. */
   secrets: { agentKey?: Hex; providerSignerKey?: Hex; attackerKey?: Hex };
   /** Local-only: demo keys for scripted demos (buyer, reviewer). Undefined in aevum mode. */
@@ -57,7 +62,8 @@ export function readLocalFile(): LocalFileT | null {
   return LocalFile.parse(JSON.parse(readFileSync(LOCAL_FILE, 'utf8')));
 }
 
-const env = (k: string) => (process.env[k] && process.env[k]!.trim() !== '' ? process.env[k]!.trim() : undefined);
+const env = (k: string) =>
+  process.env[k] && process.env[k]!.trim() !== '' ? process.env[k]!.trim() : undefined;
 
 export function loadConfig(): Config {
   const mode = (env('PROOFPAY_MODE') ?? 'local') as 'local' | 'aevum';
@@ -140,4 +146,5 @@ export function loadConfig(): Config {
 }
 
 export const explorerTx = (c: Config, hash: string) => (c.explorerUrl ? `${c.explorerUrl}/tx/${hash}` : null);
-export const explorerAddr = (c: Config, a: string) => (c.explorerUrl ? `${c.explorerUrl}/address/${a}` : null);
+export const explorerAddr = (c: Config, a: string) =>
+  c.explorerUrl ? `${c.explorerUrl}/address/${a}` : null;

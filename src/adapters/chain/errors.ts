@@ -1,5 +1,11 @@
 import { BaseError, ContractFunctionRevertedError, decodeErrorResult, type Hex } from 'viem';
-import { GrantErrorCodes, proofPayEscrowAbi, QuoteErrorCodes, ReportErrorCodes, stateName } from '@proofpay/core';
+import {
+  GrantErrorCodes,
+  proofPayEscrowAbi,
+  QuoteErrorCodes,
+  ReportErrorCodes,
+  stateName,
+} from '@proofpay/core';
 
 export interface DecodedRejection {
   code: string; // e.g. QuoteInvalid(2)
@@ -11,15 +17,27 @@ export function explainRevert(errorName: string, args: readonly unknown[] = []):
   const n = Number(args[0] ?? 0);
   switch (errorName) {
     case 'QuoteInvalid':
-      return { code: `QuoteInvalid(${n})`, message: `Contract rejected quote: ${QuoteErrorCodes[n] ?? 'unknown'}` };
+      return {
+        code: `QuoteInvalid(${n})`,
+        message: `Contract rejected quote: ${QuoteErrorCodes[n] ?? 'unknown'}`,
+      };
     case 'ReportInvalid':
-      return { code: `ReportInvalid(${n})`, message: `Contract rejected report: ${ReportErrorCodes[n] ?? 'unknown'}` };
+      return {
+        code: `ReportInvalid(${n})`,
+        message: `Contract rejected report: ${ReportErrorCodes[n] ?? 'unknown'}`,
+      };
     case 'GrantInvalid':
-      return { code: `GrantInvalid(${n})`, message: `Agent authority check failed: ${GrantErrorCodes[n] ?? 'unknown'}` };
+      return {
+        code: `GrantInvalid(${n})`,
+        message: `Agent authority check failed: ${GrantErrorCodes[n] ?? 'unknown'}`,
+      };
     case 'InvalidState':
       return { code: `InvalidState(${n})`, message: `Not allowed while invoice is ${stateName(n)}` };
     case 'Unauthorized':
-      return { code: 'Unauthorized', message: 'Caller is not authorized for this action (revoked or wrong role)' };
+      return {
+        code: 'Unauthorized',
+        message: 'Caller is not authorized for this action (revoked or wrong role)',
+      };
     case 'InvalidSignature':
       return { code: 'InvalidSignature', message: 'Signature does not match the invoice provider signer' };
     case 'DeadlinePassed':
@@ -32,9 +50,13 @@ export function explainRevert(errorName: string, args: readonly unknown[] = []):
 }
 
 /** Distinguishes business rejections (deterministic reverts) from transport/unknown errors. */
-export function classifyError(err: unknown): { kind: 'rejection'; rejection: DecodedRejection } | { kind: 'transport'; message: string } {
+export function classifyError(
+  err: unknown,
+): { kind: 'rejection'; rejection: DecodedRejection } | { kind: 'transport'; message: string } {
   if (err instanceof BaseError) {
-    const revert = err.walk((e) => e instanceof ContractFunctionRevertedError) as ContractFunctionRevertedError | null;
+    const revert = err.walk(
+      (e) => e instanceof ContractFunctionRevertedError,
+    ) as ContractFunctionRevertedError | null;
     if (revert?.data?.errorName) {
       return { kind: 'rejection', rejection: explainRevert(revert.data.errorName, revert.data.args ?? []) };
     }
@@ -42,13 +64,19 @@ export function classifyError(err: unknown): { kind: 'rejection'; rejection: Dec
     if (raw) {
       try {
         const d = decodeErrorResult({ abi: proofPayEscrowAbi, data: raw });
-        return { kind: 'rejection', rejection: explainRevert(d.errorName, (d.args ?? []) as readonly unknown[]) };
+        return {
+          kind: 'rejection',
+          rejection: explainRevert(d.errorName, (d.args ?? []) as readonly unknown[]),
+        };
       } catch {
         /* fallthrough */
       }
     }
     if (/execution reverted/i.test(err.message)) {
-      return { kind: 'rejection', rejection: { code: 'Reverted', message: 'Contract reverted without a known error' } };
+      return {
+        kind: 'rejection',
+        rejection: { code: 'Reverted', message: 'Contract reverted without a known error' },
+      };
     }
     return { kind: 'transport', message: err.shortMessage };
   }

@@ -8,7 +8,16 @@ import { mockUsd8Abi, proofPayEscrowAbi } from '@proofpay/core';
 import { mockUsd8Bytecode, proofPayEscrowBytecode } from '../packages/proofpay-core/src/bytecode.ts';
 import { DATA_DIR, LOCAL_FILE, readLocalFile, type LocalFileT } from '../src/config.ts';
 
-export const ROLES = ['deployer', 'buyer', 'supplier', 'reviewer', 'provider', 'providerSigner', 'agent', 'attacker'] as const;
+export const ROLES = [
+  'deployer',
+  'buyer',
+  'supplier',
+  'reviewer',
+  'provider',
+  'providerSigner',
+  'agent',
+  'attacker',
+] as const;
 
 const MNEMONIC_FILE = join(DATA_DIR, 'local-mnemonic.txt');
 
@@ -40,11 +49,29 @@ export async function rpcAlive(url: string): Promise<number | null> {
   }
 }
 
-export function startAnvil(mnemonic: string, port = 8545, opts: { stateFile?: string | null } = {}): ChildProcess {
+export function startAnvil(
+  mnemonic: string,
+  port = 8545,
+  opts: { stateFile?: string | null } = {},
+): ChildProcess {
   const anvil = process.env.ANVIL_BIN ?? join(process.env.HOME ?? '', '.foundry', 'bin', 'anvil');
   const bin = existsSync(anvil) ? anvil : 'anvil';
   const stateFile = opts.stateFile === undefined ? join(DATA_DIR, 'anvil-state.json') : opts.stateFile;
-  const args = ['--port', String(port), '--host', process.env.ANVIL_HOST ?? '127.0.0.1', '--chain-id', '31337', '--mnemonic', mnemonic, '--accounts', '10', '--hardfork', 'shanghai', '--silent'];
+  const args = [
+    '--port',
+    String(port),
+    '--host',
+    process.env.ANVIL_HOST ?? '127.0.0.1',
+    '--chain-id',
+    '31337',
+    '--mnemonic',
+    mnemonic,
+    '--accounts',
+    '10',
+    '--hardfork',
+    'shanghai',
+    '--silent',
+  ];
   if (stateFile) args.push('--state', stateFile, '--state-interval', '5');
   return spawn(bin, args, { stdio: ['ignore', 'inherit', 'inherit'] });
 }
@@ -59,7 +86,10 @@ export async function waitFor(fn: () => Promise<boolean>, ms = 15_000) {
 }
 
 /** Deploys MOCK token + escrow if local.json is missing or its contracts are gone. Mints mock tokens to buyer. */
-export async function ensureDeployed(rpcUrl: string, accounts: ReturnType<typeof localAccounts>['accounts']): Promise<LocalFileT> {
+export async function ensureDeployed(
+  rpcUrl: string,
+  accounts: ReturnType<typeof localAccounts>['accounts'],
+): Promise<LocalFileT> {
   const pub = createPublicClient({ chain: foundry, transport: http(rpcUrl) }) as PublicClient;
   const existing = readLocalFile();
   if (existing) {
@@ -72,15 +102,27 @@ export async function ensureDeployed(rpcUrl: string, accounts: ReturnType<typeof
 }
 
 /** Deploys MOCK token + escrow and mints to buyer. Returns the local deployment record (does not write files). */
-export async function deployLocal(rpcUrl: string, accounts: Record<string, { address: `0x${string}`; privateKey: Hex }>): Promise<LocalFileT> {
+export async function deployLocal(
+  rpcUrl: string,
+  accounts: Record<string, { address: `0x${string}`; privateKey: Hex }>,
+): Promise<LocalFileT> {
   const pub = createPublicClient({ chain: foundry, transport: http(rpcUrl) }) as PublicClient;
   const deployer = privateKeyToAccount(accounts.deployer!.privateKey);
   const w = createWalletClient({ account: deployer, chain: foundry, transport: http(rpcUrl) });
   const tokenHash = await w.deployContract({ abi: mockUsd8Abi, bytecode: mockUsd8Bytecode });
   const token = (await pub.waitForTransactionReceipt({ hash: tokenHash })).contractAddress!;
-  const escrowHash = await w.deployContract({ abi: proofPayEscrowAbi, bytecode: proofPayEscrowBytecode, args: [token, deployer.address] });
+  const escrowHash = await w.deployContract({
+    abi: proofPayEscrowAbi,
+    bytecode: proofPayEscrowBytecode,
+    args: [token, deployer.address],
+  });
   const er = await pub.waitForTransactionReceipt({ hash: escrowHash });
-  const mint = await w.writeContract({ address: token, abi: mockUsd8Abi, functionName: 'mint', args: [accounts.buyer!.address, 1_000_000_000n] });
+  const mint = await w.writeContract({
+    address: token,
+    abi: mockUsd8Abi,
+    functionName: 'mint',
+    args: [accounts.buyer!.address, 1_000_000_000n],
+  });
   await pub.waitForTransactionReceipt({ hash: mint });
   return {
     warning: 'LOCAL DEVELOPMENT ONLY. Generated keys for Anvil. Never fund or reuse on any real network.',

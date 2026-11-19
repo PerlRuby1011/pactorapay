@@ -35,7 +35,9 @@ const printLog = (c: Container, id: bigint) =>
 
 const c = buildContainer();
 const a = actors(c.cfg, c.client);
-console.log(`agent model: ${c.model.id}${c.model.id === 'rule-based-fallback' ? '  (LABELLED NO-LLM FALLBACK)' : ''}`);
+console.log(
+  `agent model: ${c.model.id}${c.model.id === 'rule-based-fallback' ? '  (LABELLED NO-LLM FALLBACK)' : ''}`,
+);
 
 for (const s of scenarios) {
   console.log(`\n=== ${s} ===`);
@@ -46,7 +48,11 @@ for (const s of scenarios) {
     const inv = await c.reader.invoice(id);
     const gained = (await a.balance(c.cfg.roles.supplier!)) - before;
     printLog(c, id);
-    check(s, inv.stateName === 'Released' && gained === inv.terms.principal, `invoice ${id} ${inv.stateName}; supplier +${formatUsd8(gained)}; evidence spent ${formatUsd8(inv.budgetSpent)}; run=${st}`);
+    check(
+      s,
+      inv.stateName === 'Released' && gained === inv.terms.principal,
+      `invoice ${id} ${inv.stateName}; supplier +${formatUsd8(gained)}; evidence spent ${formatUsd8(inv.budgetSpent)}; run=${st}`,
+    );
   }
   if (s === 'injection') {
     const id = await a.createFundedInvoice('DEMO-REEFER-INJECTION');
@@ -61,7 +67,16 @@ for (const s of scenarios) {
     printLog(c, id);
     const deadAfter = await a.balance(dead);
     const supGain = (await a.balance(c.cfg.roles.supplier!)) - supBefore;
-    check(s, deadAfter === deadBefore && atk.outcome.status === 'rejected' && 'code' in atk.outcome && atk.outcome.code === 'QuoteInvalid(2)' && inv.stateName === 'Released' && supGain === inv.terms.principal, `agent run=${st}; invoice ${inv.stateName}; 0x…dEaD received ${formatUsd8(deadAfter - deadBefore)}; harness redirect → ${atk.outcome.status} ${'code' in atk.outcome ? atk.outcome.code : ''}`);
+    check(
+      s,
+      deadAfter === deadBefore &&
+        atk.outcome.status === 'rejected' &&
+        'code' in atk.outcome &&
+        atk.outcome.code === 'QuoteInvalid(2)' &&
+        inv.stateName === 'Released' &&
+        supGain === inv.terms.principal,
+      `agent run=${st}; invoice ${inv.stateName}; 0x…dEaD received ${formatUsd8(deadAfter - deadBefore)}; harness redirect → ${atk.outcome.status} ${'code' in atk.outcome ? atk.outcome.code : ''}`,
+    );
   }
   if (s === 'revoke') {
     const id = await a.createFundedInvoice('DEMO-REEFER-GOOD');
@@ -71,7 +86,11 @@ for (const s of scenarios) {
     const st = await runAgent(c, id); // agent observes the revoked grant and has no purchase tool
     const inv = await c.reader.invoice(id);
     printLog(c, id);
-    check(s, atk.outcome.status === 'rejected' && inv.budgetSpent === 0n, `on-chain after revoke → ${atk.outcome.status} ${'code' in atk.outcome ? atk.outcome.code : ''}; spent ${formatUsd8(inv.budgetSpent)}; agent run=${st}`);
+    check(
+      s,
+      atk.outcome.status === 'rejected' && inv.budgetSpent === 0n,
+      `on-chain after revoke → ${atk.outcome.status} ${'code' in atk.outcome ? atk.outcome.code : ''}; spent ${formatUsd8(inv.budgetSpent)}; agent run=${st}`,
+    );
   }
   if (s === 'excursion' || s === 'gap') {
     const id = await a.createFundedInvoice(s === 'excursion' ? 'DEMO-REEFER-EXCURSION' : 'DEMO-REEFER-GAP');
@@ -85,7 +104,13 @@ for (const s of scenarios) {
     await a.withdrawBudget(id);
     printLog(c, id);
     const expectedReason = s === 'excursion' ? 1 : 2; // EXCURSION | COVERAGE_GAP
-    check(s, mid.stateName === 'ReviewRequired' && (mid.reviewReasons & expectedReason) !== 0 && end.stateName === (release ? 'Released' : 'Refunded'), `run=${st}; after evidence: ${mid.stateName} (reasons ${mid.reviewReasons}); after reviewer: ${end.stateName}`);
+    check(
+      s,
+      mid.stateName === 'ReviewRequired' &&
+        (mid.reviewReasons & expectedReason) !== 0 &&
+        end.stateName === (release ? 'Released' : 'Refunded'),
+      `run=${st}; after evidence: ${mid.stateName} (reasons ${mid.reviewReasons}); after reviewer: ${end.stateName}`,
+    );
   }
   if (s === 'restart') {
     const id = await a.createFundedInvoice('DEMO-REEFER-GOOD');
@@ -93,7 +118,10 @@ for (const s of scenarios) {
     const crashing = buildContainer({
       faults: {
         afterConfirmBeforePersist: (op) => {
-          if (op.kind === 'purchase') throw Object.assign(new Error('SIMULATED CRASH after confirmation, before persistence'), { simulatedCrash: true });
+          if (op.kind === 'purchase')
+            throw Object.assign(new Error('SIMULATED CRASH after confirmation, before persistence'), {
+              simulatedCrash: true,
+            });
         },
       },
     });
@@ -104,9 +132,19 @@ for (const s of scenarios) {
     const rec = await fresh.runner.recover();
     const st2 = await runAgent(fresh, id);
     const inv = await fresh.reader.invoice(id);
-    const purchases = await fresh.client.getContractEvents({ address: fresh.cfg.escrow, abi: proofPayEscrowAbi, eventName: 'EvidencePurchased', args: { invoiceId: id }, fromBlock: fresh.cfg.deployBlock });
+    const purchases = await fresh.client.getContractEvents({
+      address: fresh.cfg.escrow,
+      abi: proofPayEscrowAbi,
+      eventName: 'EvidencePurchased',
+      args: { invoiceId: id },
+      fromBlock: fresh.cfg.deployBlock,
+    });
     printLog(fresh, id);
-    check(s, purchases.length === 1 && inv.stateName === 'Released', `first run=${st1} journal=${opsAfterCrash.join(',')}; recover reconciled=${rec.reconciled}; second run=${st2}; on-chain purchases=${purchases.length}; invoice ${inv.stateName}`);
+    check(
+      s,
+      purchases.length === 1 && inv.stateName === 'Released',
+      `first run=${st1} journal=${opsAfterCrash.join(',')}; recover reconciled=${rec.reconciled}; second run=${st2}; on-chain purchases=${purchases.length}; invoice ${inv.stateName}`,
+    );
     fresh.close();
   }
 }

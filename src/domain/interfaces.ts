@@ -43,13 +43,29 @@ export interface OpContext {
 
 export interface ChainReader {
   invoice(id: bigint): Promise<InvoiceView>;
-  purchase(requestId: Hex): Promise<{ invoiceId: bigint; price: bigint; grantVersion: number; reportSubmitted: boolean }>;
+  purchase(
+    requestId: Hex,
+  ): Promise<{ invoiceId: bigint; price: bigint; grantVersion: number; reportSubmitted: boolean }>;
   blockTimestamp(): Promise<bigint>;
 }
 
 export interface OperationRepository {
   get(opKey: string): Operation | null;
-  insertPlanned(op: Omit<Operation, 'status' | 'createdAt' | 'updatedAt' | 'txHash' | 'nonce' | 'rawTx' | 'blockNumber' | 'blockHash' | 'errorCode' | 'errorMessage'>): Operation;
+  insertPlanned(
+    op: Omit<
+      Operation,
+      | 'status'
+      | 'createdAt'
+      | 'updatedAt'
+      | 'txHash'
+      | 'nonce'
+      | 'rawTx'
+      | 'blockNumber'
+      | 'blockHash'
+      | 'errorCode'
+      | 'errorMessage'
+    >,
+  ): Operation;
   update(opKey: string, patch: Partial<Operation>): Operation;
   listByInvoice(invoiceId: bigint): Operation[];
   listOpen(): Operation[]; // submitted | unknown | planned

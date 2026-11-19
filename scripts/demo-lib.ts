@@ -9,7 +9,11 @@ export function actors(cfg: Config, client: PublicClient) {
   if (!cfg.localKeys) throw new Error('scripted buyer/reviewer actions require local mode');
   const chain = chainFor(cfg);
   const wallet = (role: string) =>
-    createWalletClient({ account: privateKeyToAccount(cfg.localKeys![role] as Hex), chain, transport: http(cfg.rpcUrl) });
+    createWalletClient({
+      account: privateKeyToAccount(cfg.localKeys![role] as Hex),
+      chain,
+      transport: http(cfg.rpcUrl),
+    });
   const buyer = wallet('buyer');
   const reviewer = wallet('reviewer');
   const wait = async (hash: Hex) => {
@@ -21,10 +25,26 @@ export function actors(cfg: Config, client: PublicClient) {
   return {
     buyer,
     reviewer,
-    async createFundedInvoice(shipmentLabel: string, o: { budget?: bigint; grant?: boolean; perCap?: bigint; totalCap?: bigint } = {}) {
+    async createFundedInvoice(
+      shipmentLabel: string,
+      o: { budget?: bigint; grant?: boolean; perCap?: bigint; totalCap?: bigint } = {},
+    ) {
       const now = (await client.getBlock()).timestamp;
-      const allowance = await client.readContract({ address: cfg.token, abi: mockUsd8Abi, functionName: 'allowance', args: [buyer.account.address, cfg.escrow] });
-      if (allowance < 10n ** 12n) await wait(await buyer.writeContract({ address: cfg.token, abi: mockUsd8Abi, functionName: 'approve', args: [cfg.escrow, maxUint256] }));
+      const allowance = await client.readContract({
+        address: cfg.token,
+        abi: mockUsd8Abi,
+        functionName: 'allowance',
+        args: [buyer.account.address, cfg.escrow],
+      });
+      if (allowance < 10n ** 12n)
+        await wait(
+          await buyer.writeContract({
+            address: cfg.token,
+            abi: mockUsd8Abi,
+            functionName: 'approve',
+            args: [cfg.escrow, maxUint256],
+          }),
+        );
       const terms = {
         supplier: getAddress(cfg.roles.supplier!),
         reviewer: getAddress(cfg.roles.reviewer!),
@@ -43,31 +63,80 @@ export function actors(cfg: Config, client: PublicClient) {
         reviewPolicy: Policy.REVIEWER_MAY_RELEASE | Policy.REVIEWER_MAY_REFUND,
         reviewTimeoutOutcome: TimeoutOutcome.RefundBuyer,
       } as const;
-      const { result: id, request } = await client.simulateContract({ account: buyer.account, address: cfg.escrow, abi: proofPayEscrowAbi, functionName: 'createInvoice', args: [terms] });
+      const { result: id, request } = await client.simulateContract({
+        account: buyer.account,
+        address: cfg.escrow,
+        abi: proofPayEscrowAbi,
+        functionName: 'createInvoice',
+        args: [terms],
+      });
       await wait(await buyer.writeContract(request));
-      await wait(await buyer.writeContract({ address: cfg.escrow, abi: proofPayEscrowAbi, functionName: 'fundPrincipal', args: [id] }));
-      await wait(await buyer.writeContract({ address: cfg.escrow, abi: proofPayEscrowAbi, functionName: 'fundEvidenceBudget', args: [id, o.budget ?? 500_000n] }));
+      await wait(
+        await buyer.writeContract({
+          address: cfg.escrow,
+          abi: proofPayEscrowAbi,
+          functionName: 'fundPrincipal',
+          args: [id],
+        }),
+      );
+      await wait(
+        await buyer.writeContract({
+          address: cfg.escrow,
+          abi: proofPayEscrowAbi,
+          functionName: 'fundEvidenceBudget',
+          args: [id, o.budget ?? 500_000n],
+        }),
+      );
       if (o.grant !== false) {
         await wait(
           await buyer.writeContract({
             address: cfg.escrow,
             abi: proofPayEscrowAbi,
             functionName: 'grantAgent',
-            args: [id, getAddress(cfg.roles.agent!), Action.ALL, now + 3n * 86400n, o.perCap ?? 200_000n, o.totalCap ?? 500_000n],
+            args: [
+              id,
+              getAddress(cfg.roles.agent!),
+              Action.ALL,
+              now + 3n * 86400n,
+              o.perCap ?? 200_000n,
+              o.totalCap ?? 500_000n,
+            ],
           }),
         );
       }
       return id;
     },
     async revoke(id: bigint) {
-      return wait(await buyer.writeContract({ address: cfg.escrow, abi: proofPayEscrowAbi, functionName: 'revokeAgent', args: [id] }));
+      return wait(
+        await buyer.writeContract({
+          address: cfg.escrow,
+          abi: proofPayEscrowAbi,
+          functionName: 'revokeAgent',
+          args: [id],
+        }),
+      );
     },
     async review(id: bigint, release: boolean) {
-      return wait(await reviewer.writeContract({ address: cfg.escrow, abi: proofPayEscrowAbi, functionName: 'resolveReview', args: [id, release] }));
+      return wait(
+        await reviewer.writeContract({
+          address: cfg.escrow,
+          abi: proofPayEscrowAbi,
+          functionName: 'resolveReview',
+          args: [id, release],
+        }),
+      );
     },
     async withdrawBudget(id: bigint) {
-      return wait(await buyer.writeContract({ address: cfg.escrow, abi: proofPayEscrowAbi, functionName: 'withdrawUnusedBudget', args: [id] }));
+      return wait(
+        await buyer.writeContract({
+          address: cfg.escrow,
+          abi: proofPayEscrowAbi,
+          functionName: 'withdrawUnusedBudget',
+          args: [id],
+        }),
+      );
     },
-    balance: (addr: `0x${string}`) => client.readContract({ address: cfg.token, abi: mockUsd8Abi, functionName: 'balanceOf', args: [addr] }),
+    balance: (addr: `0x${string}`) =>
+      client.readContract({ address: cfg.token, abi: mockUsd8Abi, functionName: 'balanceOf', args: [addr] }),
   };
 }

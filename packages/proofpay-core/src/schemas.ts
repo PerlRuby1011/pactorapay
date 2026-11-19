@@ -14,7 +14,11 @@ export const QuoteWire = z
     provider: address,
     signer: address,
     agent: address,
-    grantVersion: z.number().int().min(1).max(2 ** 32 - 1),
+    grantVersion: z
+      .number()
+      .int()
+      .min(1)
+      .max(2 ** 32 - 1),
     price: uintStr,
     requestId: hex32,
     expiry: uintStr,
@@ -32,8 +36,16 @@ export const ReportWire = z
     evidenceType: hex32,
     provider: address,
     requestId: hex32,
-    observedMinTenthsC: z.number().int().min(-(2 ** 31)).max(2 ** 31 - 1),
-    observedMaxTenthsC: z.number().int().min(-(2 ** 31)).max(2 ** 31 - 1),
+    observedMinTenthsC: z
+      .number()
+      .int()
+      .min(-(2 ** 31))
+      .max(2 ** 31 - 1),
+    observedMaxTenthsC: z
+      .number()
+      .int()
+      .min(-(2 ** 31))
+      .max(2 ** 31 - 1),
     coverageStart: uintStr,
     coverageEnd: uintStr,
     issuedAt: uintStr,

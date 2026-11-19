@@ -1,14 +1,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useConfig, useConnect, useConnection, useConnectors, useDisconnect } from 'wagmi';
-import { getBlock, readContract, signMessage, simulateContract, waitForTransactionReceipt, writeContract } from '@wagmi/core';
+import {
+  getBlock,
+  readContract,
+  signMessage,
+  simulateContract,
+  waitForTransactionReceipt,
+  writeContract,
+} from '@wagmi/core';
 import { Action, Policy, TimeoutOutcome, labelId, mockUsd8Abi, proofPayEscrowAbi } from '@proofpay/core';
 import { api, type ActivityEvent, type AppConfig, type InvoiceDetail, type Shipment } from './api.ts';
 import { LOCAL_ROLES, type LocalRole } from './wagmi.ts';
 import { relative, short, tempC, toUnits, usd8, when } from './format.ts';
 
-type TxState = { id?: number; label: string; status: 'wallet' | 'pending' | 'confirmed' | 'failed'; hash?: string; error?: string };
+type TxState = {
+  id?: number;
+  label: string;
+  status: 'wallet' | 'pending' | 'confirmed' | 'failed';
+  hash?: string;
+  error?: string;
+};
 
-export function App({ cfg, localRole, onRole }: { cfg: AppConfig; localRole: LocalRole; onRole: (r: LocalRole) => void }) {
+export function App({
+  cfg,
+  localRole,
+  onRole,
+}: {
+  cfg: AppConfig;
+  localRole: LocalRole;
+  onRole: (r: LocalRole) => void;
+}) {
   const wcfg = useConfig();
   const { address } = useConnection();
   const connectors = useConnectors();
@@ -17,7 +38,8 @@ export function App({ cfg, localRole, onRole }: { cfg: AppConfig; localRole: Loc
   const txSeq = useRef(0);
   useEffect(() => {
     // Local mode: connect the selected role's Anvil-unlocked account automatically.
-    if (cfg.mode === 'local' && !address && connectors[0]) connectAsync({ connector: connectors[0] }).catch(() => undefined);
+    if (cfg.mode === 'local' && !address && connectors[0])
+      connectAsync({ connector: connectors[0] }).catch(() => undefined);
   }, [cfg.mode, address, connectors, connectAsync]);
   const [session, setSession] = useState<string | null>(null);
   const [invoices, setInvoices] = useState<{ id: string; state: string; principal: string }[]>([]);
@@ -26,7 +48,14 @@ export function App({ cfg, localRole, onRole }: { cfg: AppConfig; localRole: Loc
   const [txs, setTxs] = useState<TxState[]>([]);
   const [err, setErr] = useState<string | null>(null);
 
-  const refreshList = useCallback(() => api.invoices().then(setInvoices).catch((e) => setErr(String(e.message))), []);
+  const refreshList = useCallback(
+    () =>
+      api
+        .invoices()
+        .then(setInvoices)
+        .catch((e) => setErr(String(e.message))),
+    [],
+  );
   useEffect(() => {
     refreshList();
     api.me().then(setSession);
@@ -51,7 +80,12 @@ export function App({ cfg, localRole, onRole }: { cfg: AppConfig; localRole: Loc
         const hash = await fn();
         set({ label, status: 'pending', hash });
         const r = await waitForTransactionReceipt(wcfg, { hash });
-        set({ label, status: r.status === 'success' ? 'confirmed' : 'failed', hash, error: r.status === 'success' ? undefined : 'reverted' });
+        set({
+          label,
+          status: r.status === 'success' ? 'confirmed' : 'failed',
+          hash,
+          error: r.status === 'success' ? undefined : 'reverted',
+        });
         if (r.status !== 'success') throw new Error(`${label} reverted`);
         return r;
       } catch (e) {
@@ -64,8 +98,21 @@ export function App({ cfg, localRole, onRole }: { cfg: AppConfig; localRole: Loc
   );
 
   const write = useCallback(
-    (label: string, functionName: string, args: unknown[], address_: `0x${string}` = cfg.escrow, abi: unknown = proofPayEscrowAbi) =>
-      send(label, () => writeContract(wcfg, { address: address_, abi: abi as never, functionName: functionName as never, args: args as never })),
+    (
+      label: string,
+      functionName: string,
+      args: unknown[],
+      address_: `0x${string}` = cfg.escrow,
+      abi: unknown = proofPayEscrowAbi,
+    ) =>
+      send(label, () =>
+        writeContract(wcfg, {
+          address: address_,
+          abi: abi as never,
+          functionName: functionName as never,
+          args: args as never,
+        }),
+      ),
     [cfg.escrow, send, wcfg],
   );
 
@@ -88,8 +135,13 @@ export function App({ cfg, localRole, onRole }: { cfg: AppConfig; localRole: Loc
     <div className="shell">
       <header className="topbar">
         <div className="brand">
-          <span className="logo" aria-hidden>✓</span> ProofPay
-          <span className={`badge ${cfg.mode}`}>{cfg.mode === 'local' ? 'LOCAL · MOCK TOKEN' : 'AEVUM TESTNET'}</span>
+          <span className="logo" aria-hidden>
+            ✓
+          </span>{' '}
+          ProofPay
+          <span className={`badge ${cfg.mode}`}>
+            {cfg.mode === 'local' ? 'LOCAL · MOCK TOKEN' : 'AEVUM TESTNET'}
+          </span>
         </div>
         <div className="wallet">
           {cfg.mode === 'local' ? (
@@ -108,7 +160,14 @@ export function App({ cfg, localRole, onRole }: { cfg: AppConfig; localRole: Loc
               {short(address)} <em>{role}</em>
             </span>
           )}
-          {address && (session?.toLowerCase() === address.toLowerCase() ? <span className="ok">signed in</span> : <button className="ghost" onClick={signIn}>Sign in</button>)}
+          {address &&
+            (session?.toLowerCase() === address.toLowerCase() ? (
+              <span className="ok">signed in</span>
+            ) : (
+              <button className="ghost" onClick={signIn}>
+                Sign in
+              </button>
+            ))}
         </div>
       </header>
       {cfg.warning && <div className="banner">{cfg.warning} Shipment data is synthetic (DEMO).</div>}
@@ -119,12 +178,20 @@ export function App({ cfg, localRole, onRole }: { cfg: AppConfig; localRole: Loc
       )}
       <div className="layout">
         <aside className="sidebar">
-          <button className="primary block" onClick={() => setCreating(true)} disabled={role !== 'buyer' && cfg.mode === 'local'}>
+          <button
+            className="primary block"
+            onClick={() => setCreating(true)}
+            disabled={role !== 'buyer' && cfg.mode === 'local'}
+          >
             New invoice
           </button>
           <ul className="list">
             {invoices.map((i) => (
-              <li key={i.id} className={selected === i.id && !creating ? 'sel' : ''} onClick={() => (setSelected(i.id), setCreating(false))}>
+              <li
+                key={i.id}
+                className={selected === i.id && !creating ? 'sel' : ''}
+                onClick={() => (setSelected(i.id), setCreating(false))}
+              >
                 <span>#{i.id}</span>
                 <span className={`pill s-${i.state}`}>{i.state}</span>
               </li>
@@ -135,9 +202,25 @@ export function App({ cfg, localRole, onRole }: { cfg: AppConfig; localRole: Loc
         </aside>
         <main className="main">
           {creating ? (
-            <NewInvoice cfg={cfg} write={write} send={send} address={address} setErr={setErr} onDone={(id) => (setCreating(false), refreshList(), setSelected(id))} />
+            <NewInvoice
+              cfg={cfg}
+              write={write}
+              send={send}
+              address={address}
+              setErr={setErr}
+              onDone={(id) => (setCreating(false), refreshList(), setSelected(id))}
+            />
           ) : selected ? (
-            <InvoiceScreen key={selected} id={selected} cfg={cfg} address={address} session={session} write={write} onChanged={refreshList} setErr={setErr} />
+            <InvoiceScreen
+              key={selected}
+              id={selected}
+              cfg={cfg}
+              address={address}
+              session={session}
+              write={write}
+              onChanged={refreshList}
+              setErr={setErr}
+            />
           ) : (
             <Empty />
           )}
@@ -147,9 +230,22 @@ export function App({ cfg, localRole, onRole }: { cfg: AppConfig; localRole: Loc
   );
 }
 
-type WriteFn = (label: string, functionName: string, args: unknown[], address?: `0x${string}`, abi?: unknown) => Promise<unknown>;
+type WriteFn = (
+  label: string,
+  functionName: string,
+  args: unknown[],
+  address?: `0x${string}`,
+  abi?: unknown,
+) => Promise<unknown>;
 
-function NewInvoice({ cfg, write, send, address, onDone, setErr }: {
+function NewInvoice({
+  cfg,
+  write,
+  send,
+  address,
+  onDone,
+  setErr,
+}: {
   cfg: AppConfig;
   write: WriteFn;
   send: (label: string, fn: () => Promise<`0x${string}`>) => Promise<unknown>;
@@ -159,7 +255,15 @@ function NewInvoice({ cfg, write, send, address, onDone, setErr }: {
 }) {
   const wcfg = useConfig();
   const [shipments, setShipments] = useState<Shipment[]>([]);
-  const [f, setF] = useState({ label: '', principal: '20', budget: '0.50', perCap: '0.20', totalCap: '0.50', min: '2.0', max: '8.0' });
+  const [f, setF] = useState({
+    label: '',
+    principal: '20',
+    budget: '0.50',
+    perCap: '0.20',
+    totalCap: '0.50',
+    min: '2.0',
+    max: '8.0',
+  });
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     api.shipments().then((s) => (setShipments(s), setF((x) => ({ ...x, label: s[0]?.label ?? '' }))));
@@ -188,14 +292,38 @@ function NewInvoice({ cfg, write, send, address, onDone, setErr }: {
         reviewTimeoutOutcome: TimeoutOutcome.RefundBuyer,
       };
       const need = terms.principal + toUnits(f.budget);
-      const allowance = (await readContract(wcfg, { address: cfg.token, abi: mockUsd8Abi, functionName: 'allowance', args: [address!, cfg.escrow] })) as bigint;
-      if (allowance < need) await write(`Approve ${usd8(need)} ${cfg.tokenSymbol}`, 'approve', [cfg.escrow, need], cfg.token, mockUsd8Abi);
-      const sim = await simulateContract(wcfg, { address: cfg.escrow, abi: proofPayEscrowAbi, functionName: 'createInvoice', args: [terms] });
+      const allowance = (await readContract(wcfg, {
+        address: cfg.token,
+        abi: mockUsd8Abi,
+        functionName: 'allowance',
+        args: [address!, cfg.escrow],
+      })) as bigint;
+      if (allowance < need)
+        await write(
+          `Approve ${usd8(need)} ${cfg.tokenSymbol}`,
+          'approve',
+          [cfg.escrow, need],
+          cfg.token,
+          mockUsd8Abi,
+        );
+      const sim = await simulateContract(wcfg, {
+        address: cfg.escrow,
+        abi: proofPayEscrowAbi,
+        functionName: 'createInvoice',
+        args: [terms],
+      });
       await send('Create invoice (fixed terms)', () => writeContract(wcfg, sim.request));
       const id = sim.result;
       await write(`Fund principal ${f.principal}`, 'fundPrincipal', [id]);
       await write(`Fund evidence budget ${f.budget}`, 'fundEvidenceBudget', [id, toUnits(f.budget)]);
-      await write('Authorize agent (scoped grant)', 'grantAgent', [id, cfg.agent, Action.ALL, now + 3n * 86400n, toUnits(f.perCap), toUnits(f.totalCap)]);
+      await write('Authorize agent (scoped grant)', 'grantAgent', [
+        id,
+        cfg.agent,
+        Action.ALL,
+        now + 3n * 86400n,
+        toUnits(f.perCap),
+        toUnits(f.totalCap),
+      ]);
       onDone(id.toString());
     } catch (e) {
       setErr((e as Error).message.slice(0, 200));
@@ -216,7 +344,10 @@ function NewInvoice({ cfg, write, send, address, onDone, setErr }: {
   return (
     <section className="card">
       <h2>New invoice</h2>
-      <p className="muted">Terms are fixed at creation and enforced by the escrow contract. The agent can only spend the separate evidence budget, on quotes signed by the fixed provider.</p>
+      <p className="muted">
+        Terms are fixed at creation and enforced by the escrow contract. The agent can only spend the separate
+        evidence budget, on quotes signed by the fixed provider.
+      </p>
       <label>
         <span>Shipment (DEMO synthetic)</span>
         <select value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })}>
@@ -236,7 +367,10 @@ function NewInvoice({ cfg, write, send, address, onDone, setErr }: {
         {field('min', 'Min temperature', '°C')}
         {field('max', 'Max temperature', '°C')}
       </div>
-      <p className="hint">Coverage window: last 48 h to 1 h ago · settlement deadline 7 days · review window 2 days · if review lapses, refund buyer · agent grant expires in 3 days.</p>
+      <p className="hint">
+        Coverage window: last 48 h to 1 h ago · settlement deadline 7 days · review window 2 days · if review
+        lapses, refund buyer · agent grant expires in 3 days.
+      </p>
       <button className="primary" disabled={busy || !f.label} onClick={go}>
         {busy ? 'Working…' : 'Create, fund & authorize agent'}
       </button>
@@ -244,23 +378,37 @@ function NewInvoice({ cfg, write, send, address, onDone, setErr }: {
   );
 }
 
-
 function TxList({ txs, explorer }: { txs: TxState[]; explorer: string | null }) {
   if (!txs.length) return null;
-  const txt = { wallet: 'Waiting for wallet…', pending: 'Submitted, waiting for confirmation', confirmed: 'Confirmed', failed: 'Failed' };
+  const txt = {
+    wallet: 'Waiting for wallet…',
+    pending: 'Submitted, waiting for confirmation',
+    confirmed: 'Confirmed',
+    failed: 'Failed',
+  };
   return (
     <div className="txs">
       <h4>Your transactions</h4>
-      {txs.slice(-6).reverse().map((t) => (
-        <div key={t.id} className={`tx t-${t.status}`}>
-          <div>{t.label}</div>
-          <small>
-            {txt[t.status]}
-            {t.error ? ` — ${t.error}` : ''}{' '}
-            {t.hash && (explorer ? <a href={`${explorer}/tx/${t.hash}`} target="_blank" rel="noreferrer">{short(t.hash)}</a> : <code>{short(t.hash)}</code>)}
-          </small>
-        </div>
-      ))}
+      {txs
+        .slice(-6)
+        .reverse()
+        .map((t) => (
+          <div key={t.id} className={`tx t-${t.status}`}>
+            <div>{t.label}</div>
+            <small>
+              {txt[t.status]}
+              {t.error ? ` — ${t.error}` : ''}{' '}
+              {t.hash &&
+                (explorer ? (
+                  <a href={`${explorer}/tx/${t.hash}`} target="_blank" rel="noreferrer">
+                    {short(t.hash)}
+                  </a>
+                ) : (
+                  <code>{short(t.hash)}</code>
+                ))}
+            </small>
+          </div>
+        ))}
     </div>
   );
 }
@@ -269,7 +417,10 @@ function Empty() {
   return (
     <section className="card empty">
       <h2>No invoice selected</h2>
-      <p className="muted">Create an invoice as the buyer. The agent will find the missing temperature report, buy it within the evidence budget, and submit it. The contract decides whether the supplier is paid.</p>
+      <p className="muted">
+        Create an invoice as the buyer. The agent will find the missing temperature report, buy it within the
+        evidence budget, and submit it. The contract decides whether the supplier is paid.
+      </p>
     </section>
   );
 }
@@ -287,7 +438,14 @@ function InvoiceScreen(props: {
   const [d, setD] = useState<InvoiceDetail | null>(null);
   const [events, setEvents] = useState<ActivityEvent[]>([]);
   const [report, setReport] = useState<Awaited<ReturnType<typeof api.report>> | null>(null);
-  const load = useCallback(() => api.invoice(id).then(setD).catch((e) => setErr(e.message)), [id, setErr]);
+  const load = useCallback(
+    () =>
+      api
+        .invoice(id)
+        .then(setD)
+        .catch((e) => setErr(e.message)),
+    [id, setErr],
+  );
 
   useEffect(() => {
     load();
@@ -308,20 +466,41 @@ function InvoiceScreen(props: {
   const me = address?.toLowerCase();
   const isBuyer = !!me && me === inv.buyer.toLowerCase();
   const isReviewer = !!me && me === t.reviewer.toLowerCase();
-  const grantActive = inv.grant.agent !== '0x0000000000000000000000000000000000000000' && BigInt(inv.grant.expiry) >= BigInt(d.chainTime);
+  const grantActive =
+    inv.grant.agent !== '0x0000000000000000000000000000000000000000' &&
+    BigInt(inv.grant.expiry) >= BigInt(d.chainTime);
   const open = inv.stateName === 'Funded' || inv.stateName === 'EvidenceRequested';
   const terminal = inv.stateName === 'Released' || inv.stateName === 'Refunded';
   const pastDeadline = BigInt(d.chainTime) > BigInt(t.settlementDeadline);
-  const signedIn = props.session && props.session.toLowerCase() === (isReviewer ? t.reviewer : inv.buyer).toLowerCase();
-  const act = (fn: () => Promise<unknown>) => () => fn().then(load).then(props.onChanged).catch((e) => setErr((e as Error).message.slice(0, 200)));
+  const signedIn =
+    props.session && props.session.toLowerCase() === (isReviewer ? t.reviewer : inv.buyer).toLowerCase();
+  const act = (fn: () => Promise<unknown>) => () =>
+    fn()
+      .then(load)
+      .then(props.onChanged)
+      .catch((e) => setErr((e as Error).message.slice(0, 200)));
   const purchased = d.operations.some((o) => o.kind === 'purchase' && o.status === 'confirmed');
   const steps = [
     { k: 'Evidence missing', done: true },
     { k: 'Quote signed', done: !!d.latestQuote },
     { k: 'Report purchased', done: purchased || BigInt(inv.budgetSpent) > 0n },
     { k: 'Report retrieved', done: d.reports.length > 0 },
-    { k: 'Submitted on-chain', done: d.operations.some((o) => o.kind === 'submit' && o.status === 'confirmed') || inv.stateName === 'ReviewRequired' || inv.stateName === 'Released' },
-    { k: inv.stateName === 'Refunded' ? 'Refunded to buyer' : inv.stateName === 'ReviewRequired' ? 'Human review' : 'Supplier paid', done: terminal || inv.stateName === 'ReviewRequired' },
+    {
+      k: 'Submitted on-chain',
+      done:
+        d.operations.some((o) => o.kind === 'submit' && o.status === 'confirmed') ||
+        inv.stateName === 'ReviewRequired' ||
+        inv.stateName === 'Released',
+    },
+    {
+      k:
+        inv.stateName === 'Refunded'
+          ? 'Refunded to buyer'
+          : inv.stateName === 'ReviewRequired'
+            ? 'Human review'
+            : 'Supplier paid',
+      done: terminal || inv.stateName === 'ReviewRequired',
+    },
   ];
 
   return (
@@ -349,7 +528,10 @@ function InvoiceScreen(props: {
         </ol>
         {d.final && (
           <p className={`final ${d.final.kind}`}>
-            {d.final.kind === 'Released' ? `${usd8(d.final.amount)} ${cfg.tokenSymbol} paid to the supplier` : `${usd8(d.final.amount)} ${cfg.tokenSymbol} refunded to the buyer`} · {d.final.reason}{' '}
+            {d.final.kind === 'Released'
+              ? `${usd8(d.final.amount)} ${cfg.tokenSymbol} paid to the supplier`
+              : `${usd8(d.final.amount)} ${cfg.tokenSymbol} refunded to the buyer`}{' '}
+            · {d.final.reason}{' '}
             {d.final.explorer && (
               <a href={d.final.explorer} target="_blank" rel="noreferrer">
                 view transaction
@@ -360,14 +542,33 @@ function InvoiceScreen(props: {
       </section>
 
       <section className="stats">
-        <Stat label="Principal (to supplier only)" value={`${usd8(t.principal)}`} unit={cfg.tokenSymbol} sub={`Supplier ${short(t.supplier)}`} />
-        <Stat label="Evidence budget left" value={usd8(inv.unusedBudget)} unit={`of ${usd8(inv.budgetDeposited)}`} sub={`Spent ${usd8(inv.budgetSpent)}`} />
-        <Stat label="Quote cost" value={d.latestQuote ? usd8(d.latestQuote.quote.price) : '—'} unit={cfg.tokenSymbol} sub="Signed by fixed provider" />
+        <Stat
+          label="Principal (to supplier only)"
+          value={`${usd8(t.principal)}`}
+          unit={cfg.tokenSymbol}
+          sub={`Supplier ${short(t.supplier)}`}
+        />
+        <Stat
+          label="Evidence budget left"
+          value={usd8(inv.unusedBudget)}
+          unit={`of ${usd8(inv.budgetDeposited)}`}
+          sub={`Spent ${usd8(inv.budgetSpent)}`}
+        />
+        <Stat
+          label="Quote cost"
+          value={d.latestQuote ? usd8(d.latestQuote.quote.price) : '—'}
+          unit={cfg.tokenSymbol}
+          sub="Signed by fixed provider"
+        />
         <Stat
           label="Agent authority"
           value={grantActive ? 'Active' : inv.grant.version > 0 ? 'Revoked / expired' : 'Not granted'}
           unit={`v${inv.grant.version}`}
-          sub={grantActive ? `≤ ${usd8(inv.grant.perPurchaseCap)} each · ${usd8(BigInt(inv.grant.totalCap) - BigInt(inv.grant.spent))} left · expires ${relative(inv.grant.expiry, d.chainTime)}` : 'Agent cannot spend'}
+          sub={
+            grantActive
+              ? `≤ ${usd8(inv.grant.perPurchaseCap)} each · ${usd8(BigInt(inv.grant.totalCap) - BigInt(inv.grant.spent))} left · expires ${relative(inv.grant.expiry, d.chainTime)}`
+              : 'Agent cannot spend'
+          }
           tone={grantActive ? 'ok' : 'warn'}
         />
       </section>
@@ -388,29 +589,43 @@ function InvoiceScreen(props: {
             <dd>{t.maxReportAge / 3600} h</dd>
             <dt>Settlement deadline</dt>
             <dd>
-              {when(t.settlementDeadline)} ({relative(t.settlementDeadline, d.chainTime)}) — then buyer may claim a refund
+              {when(t.settlementDeadline)} ({relative(t.settlementDeadline, d.chainTime)}) — then buyer may
+              claim a refund
             </dd>
             <dt>Reviewer</dt>
             <dd>
-              {short(t.reviewer)} · may {(t.reviewPolicy & 1 ? ['release'] : []).concat(t.reviewPolicy & 2 ? ['refund'] : []).join(' or ')} · {t.reviewWindow / 86400} d window, then {t.reviewTimeoutOutcome === 0 ? 'refund buyer' : 'release supplier'}
+              {short(t.reviewer)} · may{' '}
+              {(t.reviewPolicy & 1 ? ['release'] : [])
+                .concat(t.reviewPolicy & 2 ? ['refund'] : [])
+                .join(' or ')}{' '}
+              · {t.reviewWindow / 86400} d window, then{' '}
+              {t.reviewTimeoutOutcome === 0 ? 'refund buyer' : 'release supplier'}
             </dd>
             <dt>Evidence provider</dt>
-            <dd>
-              {short(t.provider)} (DEMO, operated by us — not independent)
-            </dd>
+            <dd>{short(t.provider)} (DEMO, operated by us — not independent)</dd>
           </dl>
           {d.reviewReasons.length > 0 && (
             <div className="alert">
               <strong>Why review is required:</strong>
-              <ul>{d.reviewReasons.map((r) => <li key={r}>{r}</li>)}</ul>
-              {BigInt(d.reviewDeadline) > 0n && <small>Reviewer deadline {relative(d.reviewDeadline, d.chainTime)}</small>}
+              <ul>
+                {d.reviewReasons.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+              {BigInt(d.reviewDeadline) > 0n && (
+                <small>Reviewer deadline {relative(d.reviewDeadline, d.chainTime)}</small>
+              )}
             </div>
           )}
         </section>
 
         <section className="card">
           <h3>Actions</h3>
-          {!signedIn && (isBuyer || isReviewer) && <p className="hint">Sign in (wallet challenge, no transaction) to start the agent or view full evidence.</p>}
+          {!signedIn && (isBuyer || isReviewer) && (
+            <p className="hint">
+              Sign in (wallet challenge, no transaction) to start the agent or view full evidence.
+            </p>
+          )}
           <div className="actions">
             {isBuyer && open && grantActive && (
               <button className="primary" disabled={!signedIn} onClick={act(() => api.runAgent(id))}>
@@ -418,22 +633,72 @@ function InvoiceScreen(props: {
               </button>
             )}
             {isBuyer && !terminal && grantActive && (
-              <button className="danger" onClick={act(() => write('Revoke agent', 'revokeAgent', [BigInt(id)]))}>
+              <button
+                className="danger"
+                onClick={act(() => write('Revoke agent', 'revokeAgent', [BigInt(id)]))}
+              >
                 Revoke agent
               </button>
             )}
-            {isBuyer && open && pastDeadline && <button onClick={act(() => write('Claim deadline refund', 'claimDeadlineRefund', [BigInt(id)]))}>Claim deadline refund</button>}
+            {isBuyer && open && pastDeadline && (
+              <button
+                onClick={act(() => write('Claim deadline refund', 'claimDeadlineRefund', [BigInt(id)]))}
+              >
+                Claim deadline refund
+              </button>
+            )}
             {isBuyer && terminal && BigInt(inv.unusedBudget) > 0n && (
-              <button onClick={act(() => write('Withdraw unused budget', 'withdrawUnusedBudget', [BigInt(id)]))}>Withdraw unused budget ({usd8(inv.unusedBudget)})</button>
+              <button
+                onClick={act(() => write('Withdraw unused budget', 'withdrawUnusedBudget', [BigInt(id)]))}
+              >
+                Withdraw unused budget ({usd8(inv.unusedBudget)})
+              </button>
             )}
             {isReviewer && inv.stateName === 'ReviewRequired' && (
               <>
-                <button disabled={!signedIn} onClick={() => d.reports.at(-1) && api.report(id, d.reports.at(-1)!.requestId).then(setReport).catch((e) => setErr(e.message))}>
+                <button
+                  disabled={!signedIn}
+                  onClick={() =>
+                    d.reports.at(-1) &&
+                    api
+                      .report(id, d.reports.at(-1)!.requestId)
+                      .then(setReport)
+                      .catch((e) => setErr(e.message))
+                  }
+                >
                   Inspect evidence
                 </button>
-                {t.reviewPolicy & 1 ? <button className="primary" onClick={act(() => write('Reviewer: release to supplier', 'resolveReview', [BigInt(id), true]).then(() => api.resumeAgent(id).catch(() => undefined)))}>Release to supplier</button> : null}
-                {t.reviewPolicy & 2 ? <button className="danger" onClick={act(() => write('Reviewer: refund buyer', 'resolveReview', [BigInt(id), false]).then(() => api.resumeAgent(id).catch(() => undefined)))}>Refund buyer</button> : null}
-                <button onClick={act(() => write('Reviewer: request more evidence', 'reviewerRequestEvidence', [BigInt(id)]))}>Request more evidence</button>
+                {t.reviewPolicy & 1 ? (
+                  <button
+                    className="primary"
+                    onClick={act(() =>
+                      write('Reviewer: release to supplier', 'resolveReview', [BigInt(id), true]).then(() =>
+                        api.resumeAgent(id).catch(() => undefined),
+                      ),
+                    )}
+                  >
+                    Release to supplier
+                  </button>
+                ) : null}
+                {t.reviewPolicy & 2 ? (
+                  <button
+                    className="danger"
+                    onClick={act(() =>
+                      write('Reviewer: refund buyer', 'resolveReview', [BigInt(id), false]).then(() =>
+                        api.resumeAgent(id).catch(() => undefined),
+                      ),
+                    )}
+                  >
+                    Refund buyer
+                  </button>
+                ) : null}
+                <button
+                  onClick={act(() =>
+                    write('Reviewer: request more evidence', 'reviewerRequestEvidence', [BigInt(id)]),
+                  )}
+                >
+                  Request more evidence
+                </button>
               </>
             )}
             {!isBuyer && !isReviewer && <p className="muted">Switch to the buyer or reviewer role to act.</p>}
@@ -443,10 +708,17 @@ function InvoiceScreen(props: {
               <h4>
                 DEMO attack harness <span className="tag">deterministic · not the LLM</span>
               </h4>
-              <p className="hint">Sends a real transaction from the agent wallet that bypasses all off-chain guards, to show the contract rejects it.</p>
+              <p className="hint">
+                Sends a real transaction from the agent wallet that bypasses all off-chain guards, to show the
+                contract rejects it.
+              </p>
               <div className="actions">
-                <button disabled={!signedIn} onClick={act(() => api.attack(id, 'redirect_payee'))}>Try paying an attacker address</button>
-                <button disabled={!signedIn} onClick={act(() => api.attack(id, 'after_revoke'))}>Try purchase as agent now</button>
+                <button disabled={!signedIn} onClick={act(() => api.attack(id, 'redirect_payee'))}>
+                  Try paying an attacker address
+                </button>
+                <button disabled={!signedIn} onClick={act(() => api.attack(id, 'after_revoke'))}>
+                  Try purchase as agent now
+                </button>
               </div>
             </div>
           )}
@@ -462,7 +734,14 @@ function InvoiceScreen(props: {
             <li key={e.id} className={`l-${e.level}`}>
               <time>{new Date(e.createdAt).toLocaleTimeString()}</time>
               <span>{e.message}</span>
-              {typeof e.data?.txHash === 'string' && (cfg.explorerUrl ? <a href={`${cfg.explorerUrl}/tx/${e.data.txHash}`} target="_blank" rel="noreferrer">tx</a> : <code>{short(e.data.txHash as string)}</code>)}
+              {typeof e.data?.txHash === 'string' &&
+                (cfg.explorerUrl ? (
+                  <a href={`${cfg.explorerUrl}/tx/${e.data.txHash}`} target="_blank" rel="noreferrer">
+                    tx
+                  </a>
+                ) : (
+                  <code>{short(e.data.txHash as string)}</code>
+                ))}
             </li>
           ))}
           {events.length === 0 && <li className="muted">No activity yet.</li>}
@@ -483,13 +762,30 @@ function InvoiceScreen(props: {
             {d.operations.map((o) => (
               <tr key={o.opKey}>
                 <td>{o.kind.replace('_', ' ')}</td>
-                <td className={`st-${o.status}`}>{plainOp(o.status)}{o.errorMessage && o.status === 'failed' ? ` — ${o.errorMessage}` : ''}</td>
-                <td>{o.txHash ? (o.explorer ? <a href={o.explorer} target="_blank" rel="noreferrer">{short(o.txHash)}</a> : <code>{short(o.txHash)}</code>) : '—'}</td>
+                <td className={`st-${o.status}`}>
+                  {plainOp(o.status)}
+                  {o.errorMessage && o.status === 'failed' ? ` — ${o.errorMessage}` : ''}
+                </td>
+                <td>
+                  {o.txHash ? (
+                    o.explorer ? (
+                      <a href={o.explorer} target="_blank" rel="noreferrer">
+                        {short(o.txHash)}
+                      </a>
+                    ) : (
+                      <code>{short(o.txHash)}</code>
+                    )
+                  ) : (
+                    '—'
+                  )}
+                </td>
               </tr>
             ))}
             {d.operations.length === 0 && (
               <tr>
-                <td colSpan={3} className="muted">None yet</td>
+                <td colSpan={3} className="muted">
+                  None yet
+                </td>
               </tr>
             )}
           </tbody>
@@ -499,7 +795,15 @@ function InvoiceScreen(props: {
   );
 }
 
-function EvidencePanel({ r, d, onClose }: { r: Awaited<ReturnType<typeof api.report>>; d: InvoiceDetail; onClose: () => void }) {
+function EvidencePanel({
+  r,
+  d,
+  onClose,
+}: {
+  r: Awaited<ReturnType<typeof api.report>>;
+  d: InvoiceDetail;
+  onClose: () => void;
+}) {
   const t = d.invoice.terms;
   const rows = r.readings;
   const W = 560,
@@ -510,8 +814,20 @@ function EvidencePanel({ r, d, onClose }: { r: Awaited<ReturnType<typeof api.rep
   const y = (v: number) => H - ((v - lo) / (hi - lo)) * H;
   const rep = r.report as Record<string, string | number>;
   const checks = [
-    { k: 'Temperature within range', ok: Number(rep.observedMinTenthsC) >= t.minTempTenthsC && Number(rep.observedMaxTenthsC) <= t.maxTempTenthsC, v: `${tempC(Number(rep.observedMinTenthsC))} – ${tempC(Number(rep.observedMaxTenthsC))}` },
-    { k: 'Covers full agreed window', ok: BigInt(rep.coverageStart) <= BigInt(t.coverageStart) && BigInt(rep.coverageEnd) >= BigInt(t.coverageEnd), v: `${when(rep.coverageStart)} → ${when(rep.coverageEnd)}` },
+    {
+      k: 'Temperature within range',
+      ok:
+        Number(rep.observedMinTenthsC) >= t.minTempTenthsC &&
+        Number(rep.observedMaxTenthsC) <= t.maxTempTenthsC,
+      v: `${tempC(Number(rep.observedMinTenthsC))} – ${tempC(Number(rep.observedMaxTenthsC))}`,
+    },
+    {
+      k: 'Covers full agreed window',
+      ok:
+        BigInt(rep.coverageStart) <= BigInt(t.coverageStart) &&
+        BigInt(rep.coverageEnd) >= BigInt(t.coverageEnd),
+      v: `${when(rep.coverageStart)} → ${when(rep.coverageEnd)}`,
+    },
     { k: 'Signed by invoice provider signer', ok: true, v: 'verified on-chain at submission' },
   ];
   return (
@@ -523,14 +839,22 @@ function EvidencePanel({ r, d, onClose }: { r: Awaited<ReturnType<typeof api.rep
         </button>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="spark" role="img" aria-label="Temperature readings">
-        <rect x="0" width={W} y={y(t.maxTempTenthsC)} height={y(t.minTempTenthsC) - y(t.maxTempTenthsC)} className="band" />
+        <rect
+          x="0"
+          width={W}
+          y={y(t.maxTempTenthsC)}
+          height={y(t.minTempTenthsC) - y(t.maxTempTenthsC)}
+          className="band"
+        />
         <polyline points={rows.map((p, i) => `${x(i)},${y(p.tenthsC)}`).join(' ')} className="line" />
       </svg>
       <table className="ops">
         <tbody>
           {checks.map((c) => (
             <tr key={c.k}>
-              <td>{c.ok ? '✓' : '✗'} {c.k}</td>
+              <td>
+                {c.ok ? '✓' : '✗'} {c.k}
+              </td>
               <td>{c.v}</td>
             </tr>
           ))}
@@ -538,12 +862,26 @@ function EvidencePanel({ r, d, onClose }: { r: Awaited<ReturnType<typeof api.rep
       </table>
       <p className="hint">Provider notes (untrusted third-party text, shown escaped):</p>
       <blockquote>{r.notes_untrusted}</blockquote>
-      <p className="hint">A signature proves who asserted the data, not the physical shipment conditions. Synthetic DEMO data.</p>
+      <p className="hint">
+        A signature proves who asserted the data, not the physical shipment conditions. Synthetic DEMO data.
+      </p>
     </div>
   );
 }
 
-function Stat({ label, value, unit, sub, tone }: { label: string; value: string; unit?: string; sub?: string; tone?: 'ok' | 'warn' }) {
+function Stat({
+  label,
+  value,
+  unit,
+  sub,
+  tone,
+}: {
+  label: string;
+  value: string;
+  unit?: string;
+  sub?: string;
+  tone?: 'ok' | 'warn';
+}) {
   return (
     <div className={`stat ${tone ?? ''}`}>
       <small>{label}</small>
@@ -556,5 +894,19 @@ function Stat({ label, value, unit, sub, tone }: { label: string; value: string;
 }
 
 const plainState = (s: string) =>
-  ({ Created: 'Created — not funded', Funded: 'Funded — evidence missing', EvidenceRequested: 'Evidence purchased', ReviewRequired: 'Needs human review', Released: 'Paid to supplier', Refunded: 'Refunded to buyer' })[s] ?? s;
-const plainOp = (s: string) => ({ planned: 'Planned', submitted: 'Submitted — awaiting confirmation', confirmed: 'Confirmed', failed: 'Rejected', unknown: 'Outcome unknown — reconciling' })[s] ?? s;
+  ({
+    Created: 'Created — not funded',
+    Funded: 'Funded — evidence missing',
+    EvidenceRequested: 'Evidence purchased',
+    ReviewRequired: 'Needs human review',
+    Released: 'Paid to supplier',
+    Refunded: 'Refunded to buyer',
+  })[s] ?? s;
+const plainOp = (s: string) =>
+  ({
+    planned: 'Planned',
+    submitted: 'Submitted — awaiting confirmation',
+    confirmed: 'Confirmed',
+    failed: 'Rejected',
+    unknown: 'Outcome unknown — reconciling',
+  })[s] ?? s;

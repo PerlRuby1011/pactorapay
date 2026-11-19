@@ -23,7 +23,15 @@ beforeAll(async () => {
 afterAll(async () => S?.stop());
 
 const purchasesOnChain = async (id: bigint) =>
-  (await c.client.getContractEvents({ address: S.cfg.escrow, abi: proofPayEscrowAbi, eventName: 'EvidencePurchased', args: { invoiceId: id }, fromBlock: 0n })).length;
+  (
+    await c.client.getContractEvents({
+      address: S.cfg.escrow,
+      abi: proofPayEscrowAbi,
+      eventName: 'EvidencePurchased',
+      args: { invoiceId: id },
+      fromBlock: 0n,
+    })
+  ).length;
 
 async function quoteFor(cc: Container, id: bigint) {
   const r = await cc.toolbox.execute(id, 't', { name: 'get_quote', input: {} });
@@ -36,15 +44,33 @@ describe('canonical encoding', () => {
     const id = await A.createFundedInvoice('DEMO-REEFER-GOOD');
     await quoteFor(c, id);
     const q = c.evidence.latestQuote(id)!.quote;
-    const onchain = await c.client.readContract({ address: S.cfg.escrow, abi: proofPayEscrowAbi, functionName: 'quoteDigest', args: [q] });
-    expect(hashTypedData({ domain: proofPayDomain(31337, S.cfg.escrow), types: eip712Types, primaryType: 'EvidenceQuote', message: q })).toBe(onchain);
+    const onchain = await c.client.readContract({
+      address: S.cfg.escrow,
+      abi: proofPayEscrowAbi,
+      functionName: 'quoteDigest',
+      args: [q],
+    });
+    expect(
+      hashTypedData({
+        domain: proofPayDomain(31337, S.cfg.escrow),
+        types: eip712Types,
+        primaryType: 'EvidenceQuote',
+        message: q,
+      }),
+    ).toBe(onchain);
   });
 });
 
 describe('end-to-end with rule-based fallback (labelled no-LLM)', () => {
   it('missing evidence → quote → bounded purchase → report → release', async () => {
     const id = await A.createFundedInvoice('DEMO-REEFER-GOOD');
-    expect(await c.runner.drive(id, `t-${id}`, { invoiceId: id.toString(), threadId: `t-${id}`, startedAt: Date.now() })).toBe('done');
+    expect(
+      await c.runner.drive(id, `t-${id}`, {
+        invoiceId: id.toString(),
+        threadId: `t-${id}`,
+        startedAt: Date.now(),
+      }),
+    ).toBe('done');
     const inv = await c.reader.invoice(id);
     expect(inv.stateName).toBe('Released');
     expect(inv.budgetSpent).toBe(100_000n);
@@ -54,7 +80,9 @@ describe('end-to-end with rule-based fallback (labelled no-LLM)', () => {
   it('review pause/resume re-reads chain and authority; a revoked agent cannot spend after resume', async () => {
     const id = await A.createFundedInvoice('DEMO-REEFER-EXCURSION');
     const th = `t-rev-${id}`;
-    expect(await c.runner.drive(id, th, { invoiceId: id.toString(), threadId: th, startedAt: Date.now() })).toBe('awaiting_review');
+    expect(
+      await c.runner.drive(id, th, { invoiceId: id.toString(), threadId: th, startedAt: Date.now() }),
+    ).toBe('awaiting_review');
     // resume without a reviewer decision: still under review, pauses again, no new operation
     const opsBefore = c.ops.listByInvoice(id).length;
     const { Command } = await import('@langchain/langgraph');
@@ -62,7 +90,14 @@ describe('end-to-end with rule-based fallback (labelled no-LLM)', () => {
     expect(c.ops.listByInvoice(id).length).toBe(opsBefore);
     // buyer revokes; reviewer asks for more evidence; resumed agent must not spend
     await A.revoke(id);
-    await A.reviewer.writeContract({ address: S.cfg.escrow, abi: proofPayEscrowAbi, functionName: 'reviewerRequestEvidence', args: [id] }).then((h) => c.client.waitForTransactionReceipt({ hash: h }));
+    await A.reviewer
+      .writeContract({
+        address: S.cfg.escrow,
+        abi: proofPayEscrowAbi,
+        functionName: 'reviewerRequestEvidence',
+        args: [id],
+      })
+      .then((h) => c.client.waitForTransactionReceipt({ hash: h }));
     expect(await c.runner.drive(id, th, new Command({ resume: { by: 'reviewer' } }))).toBe('done');
     expect((await c.reader.invoice(id)).budgetSpent).toBe(100_000n);
     expect(await purchasesOnChain(id)).toBe(1);
@@ -72,9 +107,17 @@ describe('end-to-end with rule-based fallback (labelled no-LLM)', () => {
 describe('journal and recovery faults', () => {
   it('crash after signing, before broadcast → recovery rebroadcasts the identical tx; exactly one payment', async () => {
     const id = await A.createFundedInvoice('DEMO-REEFER-GOOD');
-    const crashing = S.container({ faults: { afterSignBeforeBroadcast: () => { throw new Error('SIMULATED CRASH before broadcast'); } } });
+    const crashing = S.container({
+      faults: {
+        afterSignBeforeBroadcast: () => {
+          throw new Error('SIMULATED CRASH before broadcast');
+        },
+      },
+    });
     const rid = await quoteFor(crashing, id);
-    await expect(crashing.toolbox.execute(id, 't', { name: 'purchase_evidence', input: { requestId: rid } })).rejects.toThrow(/SIMULATED/);
+    await expect(
+      crashing.toolbox.execute(id, 't', { name: 'purchase_evidence', input: { requestId: rid } }),
+    ).rejects.toThrow(/SIMULATED/);
     const op = crashing.ops.get(`purchase:${rid}`)!;
     expect(op.status).toBe('submitted');
     expect(await purchasesOnChain(id)).toBe(0);
@@ -132,8 +175,17 @@ describe('journal and recovery faults', () => {
       await slow.toolbox.execute(id, 't', { name: 'purchase_evidence', input: { requestId: rid } });
       const op = slow.ops.get(`purchase:${rid}`)!;
       await rpc(S.rpcUrl, 'anvil_dropTransaction', [op.txHash]);
-      const agentWallet = createWalletClient({ account: privateKeyToAccount(S.cfg.secrets.agentKey!), chain: foundry, transport: http(S.rpcUrl) });
-      await agentWallet.sendTransaction({ to: agentWallet.account.address, value: 0n, nonce: op.nonce!, chain: { ...foundry, rpcUrls: { default: { http: [S.rpcUrl] } } } });
+      const agentWallet = createWalletClient({
+        account: privateKeyToAccount(S.cfg.secrets.agentKey!),
+        chain: foundry,
+        transport: http(S.rpcUrl),
+      });
+      await agentWallet.sendTransaction({
+        to: agentWallet.account.address,
+        value: 0n,
+        nonce: op.nonce!,
+        chain: { ...foundry, rpcUrls: { default: { http: [S.rpcUrl] } } },
+      });
       await rpc(S.rpcUrl, 'evm_mine');
       const r = await slow.gateway.reconcile(op.opKey);
       expect(r!.status).toBe('failed');
@@ -161,7 +213,10 @@ describe('journal and recovery faults', () => {
 
 describe('concurrency', () => {
   it('two invoices sharing the agent signer purchase concurrently with distinct nonces', async () => {
-    const [i1, i2] = [await A.createFundedInvoice('DEMO-REEFER-GOOD'), await A.createFundedInvoice('DEMO-REEFER-GOOD')];
+    const [i1, i2] = [
+      await A.createFundedInvoice('DEMO-REEFER-GOOD'),
+      await A.createFundedInvoice('DEMO-REEFER-GOOD'),
+    ];
     const [r1, r2] = [await quoteFor(c, i1), await quoteFor(c, i2)];
     const [o1, o2] = await Promise.all([
       c.toolbox.execute(i1, 't', { name: 'purchase_evidence', input: { requestId: r1 } }),
@@ -176,7 +231,10 @@ describe('concurrency', () => {
     const w1 = S.container();
     const w2 = S.container();
     const input = (t: string) => ({ invoiceId: id.toString(), threadId: t, startedAt: Date.now() });
-    const [s1, s2] = await Promise.all([w1.runner.drive(id, 'w1', input('w1')), w2.runner.drive(id, 'w2', input('w2'))]);
+    const [s1, s2] = await Promise.all([
+      w1.runner.drive(id, 'w1', input('w1')),
+      w2.runner.drive(id, 'w2', input('w2')),
+    ]);
     expect([s1, s2].sort()).toEqual(['done', 'queued']);
     expect(await purchasesOnChain(id)).toBe(1);
   });
@@ -186,7 +244,13 @@ describe('provider access control and SSRF boundary', () => {
   it('report requires confirmed payment, the buyer/agent challenge signature, and a fresh nonce; retrieval is idempotent', async () => {
     const id = await A.createFundedInvoice('DEMO-REEFER-GOOD');
     const rid = await quoteFor(c, id);
-    const http_ = new HttpEvidenceProvider({ baseUrl: S.cfg.providerUrl, audience: S.cfg.providerPublicOrigin, chainId: 31337, escrow: S.cfg.escrow, expectedSigner: async () => S.cfg.roles.providerSigner! });
+    const http_ = new HttpEvidenceProvider({
+      baseUrl: S.cfg.providerUrl,
+      audience: S.cfg.providerPublicOrigin,
+      chainId: 31337,
+      escrow: S.cfg.escrow,
+      expectedSigner: async () => S.cfg.roles.providerSigner!,
+    });
     const agentSign = (m: string) => c.agent.signMessage({ message: m });
     const unpaid = await http_.fetchReport(id, rid, agentSign);
     expect(unpaid.ok).toBe(false);
@@ -202,7 +266,16 @@ describe('provider access control and SSRF boundary', () => {
     // explicit nonce replay
     const nonce = randomBytes(16).toString('hex');
     const expiresAt = Math.floor(Date.now() / 1000) + 60;
-    const msg = challengeMessage({ purpose: 'report-access', audience: S.cfg.providerPublicOrigin, chainId: 31337, contract: S.cfg.escrow, invoiceId: id, requestId: rid, nonce, expiresAt });
+    const msg = challengeMessage({
+      purpose: 'report-access',
+      audience: S.cfg.providerPublicOrigin,
+      chainId: 31337,
+      contract: S.cfg.escrow,
+      invoiceId: id,
+      requestId: rid,
+      nonce,
+      expiresAt,
+    });
     const sig = await c.agent.signMessage({ message: msg });
     const url = `${S.cfg.providerUrl}/report?invoiceId=${id}&requestId=${rid}&nonce=${nonce}&expiresAt=${expiresAt}&signature=${sig}`;
     expect((await fetch(url)).status).toBe(200);
@@ -210,10 +283,18 @@ describe('provider access control and SSRF boundary', () => {
   });
 
   it('provider client refuses redirects (SSRF via redirect to a private address)', async () => {
-    const srv = createServer((_req, res) => res.writeHead(302, { location: 'http://169.254.169.254/latest/meta-data' }).end());
+    const srv = createServer((_req, res) =>
+      res.writeHead(302, { location: 'http://169.254.169.254/latest/meta-data' }).end(),
+    );
     await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
     const port = (srv.address() as { port: number }).port;
-    const p = new HttpEvidenceProvider({ baseUrl: `http://127.0.0.1:${port}`, audience: 'x', chainId: 31337, escrow: S.cfg.escrow, expectedSigner: async () => S.cfg.roles.providerSigner! });
+    const p = new HttpEvidenceProvider({
+      baseUrl: `http://127.0.0.1:${port}`,
+      audience: 'x',
+      chainId: 31337,
+      escrow: S.cfg.escrow,
+      expectedSigner: async () => S.cfg.roles.providerSigner!,
+    });
     await expect(p.getQuote(1n, c.agent.address)).rejects.toThrow();
     srv.close();
   });
@@ -225,27 +306,55 @@ describe('API authorization', () => {
     const id = await A.createFundedInvoice('DEMO-REEFER-GOOD', { grant: false });
     const login = async (role: string) => {
       const acct = privateKeyToAccount(S.cfg.localKeys![role] as Hex);
-      const ch = (await app.inject({ method: 'POST', url: '/api/auth/challenge', payload: { address: acct.address } })).json();
-      const v = await app.inject({ method: 'POST', url: '/api/auth/verify', payload: { address: acct.address, nonce: ch.nonce, signature: await acct.signMessage({ message: ch.message }) } });
+      const ch = (
+        await app.inject({ method: 'POST', url: '/api/auth/challenge', payload: { address: acct.address } })
+      ).json();
+      const v = await app.inject({
+        method: 'POST',
+        url: '/api/auth/verify',
+        payload: {
+          address: acct.address,
+          nonce: ch.nonce,
+          signature: await acct.signMessage({ message: ch.message }),
+        },
+      });
       expect(v.statusCode).toBe(200);
       return { cookie: String(v.headers['set-cookie']).split(';')[0]!, csrf: v.json().csrf as string };
     };
-    const run = (h: Record<string, string>) => app.inject({ method: 'POST', url: `/api/invoices/${id}/agent/run`, headers: h, payload: {} });
+    const run = (h: Record<string, string>) =>
+      app.inject({ method: 'POST', url: `/api/invoices/${id}/agent/run`, headers: h, payload: {} });
     expect((await run({})).statusCode).toBe(401);
     const sup = await login('supplier');
     expect((await run({ cookie: sup.cookie, 'x-csrf-token': sup.csrf })).statusCode).toBe(403);
     const buyer = await login('buyer');
     expect((await run({ cookie: buyer.cookie })).statusCode).toBe(403); // missing CSRF
-    expect((await run({ cookie: buyer.cookie, 'x-csrf-token': buyer.csrf, origin: 'https://evil.example' })).statusCode).toBe(403);
-    expect((await run({ cookie: buyer.cookie, 'x-csrf-token': buyer.csrf, origin: 'http://127.0.0.1:5173' })).statusCode).toBe(200);
+    expect(
+      (await run({ cookie: buyer.cookie, 'x-csrf-token': buyer.csrf, origin: 'https://evil.example' }))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (await run({ cookie: buyer.cookie, 'x-csrf-token': buyer.csrf, origin: 'http://127.0.0.1:5173' }))
+        .statusCode,
+    ).toBe(200);
     // replayed challenge is refused
     const acct = privateKeyToAccount(S.cfg.localKeys!.buyer as Hex);
-    const ch = (await app.inject({ method: 'POST', url: '/api/auth/challenge', payload: { address: acct.address } })).json();
-    const body = { address: acct.address, nonce: ch.nonce, signature: await acct.signMessage({ message: ch.message }) };
-    expect((await app.inject({ method: 'POST', url: '/api/auth/verify', payload: body })).statusCode).toBe(200);
-    expect((await app.inject({ method: 'POST', url: '/api/auth/verify', payload: body })).statusCode).toBe(401);
+    const ch = (
+      await app.inject({ method: 'POST', url: '/api/auth/challenge', payload: { address: acct.address } })
+    ).json();
+    const body = {
+      address: acct.address,
+      nonce: ch.nonce,
+      signature: await acct.signMessage({ message: ch.message }),
+    };
+    expect((await app.inject({ method: 'POST', url: '/api/auth/verify', payload: body })).statusCode).toBe(
+      200,
+    );
+    expect((await app.inject({ method: 'POST', url: '/api/auth/verify', payload: body })).statusCode).toBe(
+      401,
+    );
     // let the background agent run started above finish before teardown
-    for (let i = 0; i < 100 && ['queued', 'running'].includes(c.runner.currentRun(id)?.status ?? ''); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 100 && ['queued', 'running'].includes(c.runner.currentRun(id)?.status ?? ''); i++)
+      await new Promise((r) => setTimeout(r, 100));
     await app.close();
   });
 });

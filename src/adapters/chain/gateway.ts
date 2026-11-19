@@ -55,7 +55,10 @@ export interface GatewayDeps {
   /** Domain check used during reconciliation when a tx hash is unknown (e.g. replaced). */
   domainEffectVisible: (op: Operation) => Promise<boolean>;
   /** Test-only fault injection hooks (never set in production paths). */
-  faults?: { afterSignBeforeBroadcast?: (op: Operation) => void; afterConfirmBeforePersist?: (op: Operation) => void };
+  faults?: {
+    afterSignBeforeBroadcast?: (op: Operation) => void;
+    afterConfirmBeforePersist?: (op: Operation) => void;
+  };
 }
 
 /**
@@ -68,15 +71,36 @@ export class JournaledGateway implements PaymentGateway {
   constructor(private d: GatewayDeps) {}
 
   purchaseEvidence(op: OpContext, q: EvidenceQuote, signature: Hex) {
-    return this.run(op, encodeFunctionData({ abi: proofPayEscrowAbi, functionName: 'purchaseEvidence', args: [q.invoiceId, q, signature] }));
+    return this.run(
+      op,
+      encodeFunctionData({
+        abi: proofPayEscrowAbi,
+        functionName: 'purchaseEvidence',
+        args: [q.invoiceId, q, signature],
+      }),
+    );
   }
 
   submitEvidence(op: OpContext, r: TemperatureReport, signature: Hex) {
-    return this.run(op, encodeFunctionData({ abi: proofPayEscrowAbi, functionName: 'submitEvidence', args: [r.invoiceId, r, signature] }));
+    return this.run(
+      op,
+      encodeFunctionData({
+        abi: proofPayEscrowAbi,
+        functionName: 'submitEvidence',
+        args: [r.invoiceId, r, signature],
+      }),
+    );
   }
 
   requestReview(op: OpContext, reason: number) {
-    return this.run(op, encodeFunctionData({ abi: proofPayEscrowAbi, functionName: 'requestReview', args: [op.invoiceId, reason] }));
+    return this.run(
+      op,
+      encodeFunctionData({
+        abi: proofPayEscrowAbi,
+        functionName: 'requestReview',
+        args: [op.invoiceId, reason],
+      }),
+    );
   }
 
   /** Sends calldata that is expected to revert, to demonstrate on-chain rejection (DEMO harness only). */
@@ -84,25 +108,41 @@ export class JournaledGateway implements PaymentGateway {
     return this.run(op, data, { skipSimulation: true, gas });
   }
 
-  private async run(op: OpContext, data: Hex, opts: { skipSimulation?: boolean; gas?: bigint } = {}): Promise<TxOutcome> {
+  private async run(
+    op: OpContext,
+    data: Hex,
+    opts: { skipSimulation?: boolean; gas?: bigint } = {},
+  ): Promise<TxOutcome> {
     const { ops, client, account, escrow, log } = this.d;
     let existing = ops.get(op.opKey);
     if (existing) {
       if (existing.status === 'confirmed') return confirmedOutcome(existing);
       if (existing.status === 'failed') {
-        return { status: 'rejected', code: existing.errorCode ?? 'Failed', message: existing.errorMessage ?? 'failed' };
+        return {
+          status: 'rejected',
+          code: existing.errorCode ?? 'Failed',
+          message: existing.errorMessage ?? 'failed',
+        };
       }
       // planned / submitted / unknown: never resubmit blindly; reconcile against the chain first.
       existing = (await this.reconcile(op.opKey))!;
       if (existing.status === 'confirmed') return confirmedOutcome(existing);
       if (existing.status === 'failed') {
-        return { status: 'rejected', code: existing.errorCode ?? 'Failed', message: existing.errorMessage ?? 'failed' };
+        return {
+          status: 'rejected',
+          code: existing.errorCode ?? 'Failed',
+          message: existing.errorMessage ?? 'failed',
+        };
       }
       if (existing.status !== 'planned') {
-        return { status: 'pending', txHash: existing.txHash, message: 'Transaction outcome not yet known; not resubmitting' };
+        return {
+          status: 'pending',
+          txHash: existing.txHash,
+          message: 'Transaction outcome not yet known; not resubmitting',
+        };
       }
     } else {
-      existing = ops.insertPlanned({ ...op, from: account.address });
+      ops.insertPlanned({ ...op, from: account.address });
     }
 
     if (!opts.skipSimulation) {
@@ -111,17 +151,26 @@ export class JournaledGateway implements PaymentGateway {
       } catch (e) {
         const c = classifyError(e);
         if (c.kind === 'rejection') {
-          ops.update(op.opKey, { status: 'failed', errorCode: c.rejection.code, errorMessage: c.rejection.message });
+          ops.update(op.opKey, {
+            status: 'failed',
+            errorCode: c.rejection.code,
+            errorMessage: c.rejection.message,
+          });
           return { status: 'rejected', ...c.rejection };
         }
         ops.update(op.opKey, { errorMessage: `simulation transport error: ${c.message}` });
-        return { status: 'pending', txHash: null, message: `RPC unavailable during simulation: ${c.message}` };
+        return {
+          status: 'pending',
+          txHash: null,
+          message: `RPC unavailable during simulation: ${c.message}`,
+        };
       }
     }
 
     // Sign and persist before broadcasting.
     const signed = await this.d.nonces.withNonce(account.address, async (nonce) => {
-      const gas = opts.gas ?? ((await client.estimateGas({ account: account.address, to: escrow, data })) * 12n) / 10n;
+      const gas =
+        opts.gas ?? ((await client.estimateGas({ account: account.address, to: escrow, data })) * 12n) / 10n;
       const fees = await client.estimateFeesPerGas().catch(() => null);
       const gasPrice = fees?.gasPrice ?? (await client.getGasPrice());
       const raw = await account.signTransaction({
@@ -131,7 +180,11 @@ export class JournaledGateway implements PaymentGateway {
         nonce,
         gas,
         ...(fees?.maxFeePerGas
-          ? { type: 'eip1559' as const, maxFeePerGas: fees.maxFeePerGas, maxPriorityFeePerGas: fees.maxPriorityFeePerGas ?? 0n }
+          ? {
+              type: 'eip1559' as const,
+              maxFeePerGas: fees.maxFeePerGas,
+              maxPriorityFeePerGas: fees.maxPriorityFeePerGas ?? 0n,
+            }
           : { type: 'legacy' as const, gasPrice }),
       });
       const txHash = keccak256(raw);
@@ -146,7 +199,11 @@ export class JournaledGateway implements PaymentGateway {
       const msg = e instanceof Error ? e.message : String(e);
       if (!/already known|known transaction|nonce too low/i.test(msg)) {
         ops.update(op.opKey, { status: 'unknown', errorMessage: `broadcast error: ${msg.slice(0, 300)}` });
-        return { status: 'pending', txHash: signed.txHash, message: 'Broadcast outcome unknown; will reconcile' };
+        return {
+          status: 'pending',
+          txHash: signed.txHash,
+          message: 'Broadcast outcome unknown; will reconcile',
+        };
       }
     }
     return this.awaitConfirmation(op.opKey);
@@ -163,16 +220,33 @@ export class JournaledGateway implements PaymentGateway {
       });
       this.d.faults?.afterConfirmBeforePersist?.(op);
       if (receipt.status === 'success') {
-        const done = ops.update(opKey, { status: 'confirmed', blockNumber: receipt.blockNumber, blockHash: receipt.blockHash });
+        const done = ops.update(opKey, {
+          status: 'confirmed',
+          blockNumber: receipt.blockNumber,
+          blockHash: receipt.blockHash,
+        });
         return confirmedOutcome(done);
       }
       const rejection = await this.decodeRevert(op);
-      ops.update(opKey, { status: 'failed', blockNumber: receipt.blockNumber, blockHash: receipt.blockHash, errorCode: rejection.code, errorMessage: rejection.message });
+      ops.update(opKey, {
+        status: 'failed',
+        blockNumber: receipt.blockNumber,
+        blockHash: receipt.blockHash,
+        errorCode: rejection.code,
+        errorMessage: rejection.message,
+      });
       return { status: 'rejected', ...rejection, txHash: op.txHash } as TxOutcome;
     } catch (e) {
       if ((e as { simulatedCrash?: boolean }).simulatedCrash) throw e; // test-only: behave like a process crash
-      ops.update(opKey, { status: 'unknown', errorMessage: `receipt wait: ${(e as Error).message.slice(0, 200)}` });
-      return { status: 'pending', txHash: op.txHash, message: 'Timed out waiting for confirmation; outcome unknown (not a failure)' };
+      ops.update(opKey, {
+        status: 'unknown',
+        errorMessage: `receipt wait: ${(e as Error).message.slice(0, 200)}`,
+      });
+      return {
+        status: 'pending',
+        txHash: op.txHash,
+        message: 'Timed out waiting for confirmation; outcome unknown (not a failure)',
+      };
     }
   }
 
@@ -180,8 +254,16 @@ export class JournaledGateway implements PaymentGateway {
   private async decodeRevert(op: Operation) {
     try {
       const tx = await this.d.client.getTransaction({ hash: op.txHash! });
-      await this.d.client.call({ account: tx.from, to: tx.to!, data: tx.input, blockNumber: tx.blockNumber! - 1n });
-      return { code: 'Reverted', message: 'Reverted on-chain (state changed between simulation and inclusion)' };
+      await this.d.client.call({
+        account: tx.from,
+        to: tx.to!,
+        data: tx.input,
+        blockNumber: tx.blockNumber! - 1n,
+      });
+      return {
+        code: 'Reverted',
+        message: 'Reverted on-chain (state changed between simulation and inclusion)',
+      };
     } catch (e) {
       const c = classifyError(e);
       return c.kind === 'rejection' ? c.rejection : { code: 'Reverted', message: 'Reverted on-chain' };
@@ -214,10 +296,21 @@ export class JournaledGateway implements PaymentGateway {
       const head = await client.getBlockNumber({ cacheTime: 0 });
       if (head - receipt.blockNumber + 1n < BigInt(this.d.confirmations)) return op; // still confirming
       if (receipt.status === 'success') {
-        return ops.update(opKey, { status: 'confirmed', blockNumber: receipt.blockNumber, blockHash: receipt.blockHash, errorMessage: null });
+        return ops.update(opKey, {
+          status: 'confirmed',
+          blockNumber: receipt.blockNumber,
+          blockHash: receipt.blockHash,
+          errorMessage: null,
+        });
       }
       const rejection = await this.decodeRevert(op);
-      return ops.update(opKey, { status: 'failed', blockNumber: receipt.blockNumber, blockHash: receipt.blockHash, errorCode: rejection.code, errorMessage: rejection.message });
+      return ops.update(opKey, {
+        status: 'failed',
+        blockNumber: receipt.blockNumber,
+        blockHash: receipt.blockHash,
+        errorCode: rejection.code,
+        errorMessage: rejection.message,
+      });
     }
 
     const inPool = await client.getTransaction({ hash: op.txHash! }).catch(() => null);
@@ -227,9 +320,16 @@ export class JournaledGateway implements PaymentGateway {
     if (op.nonce !== null && latestNonce > op.nonce) {
       // Our nonce was consumed by a different transaction (replacement or external use).
       if (await this.d.domainEffectVisible(op)) {
-        return ops.update(opKey, { status: 'confirmed', errorMessage: 'effect visible on-chain via a replacement transaction' });
+        return ops.update(opKey, {
+          status: 'confirmed',
+          errorMessage: 'effect visible on-chain via a replacement transaction',
+        });
       }
-      return ops.update(opKey, { status: 'failed', errorCode: 'Dropped', errorMessage: 'nonce consumed by another transaction; effect not on-chain' });
+      return ops.update(opKey, {
+        status: 'failed',
+        errorCode: 'Dropped',
+        errorMessage: 'nonce consumed by another transaction; effect not on-chain',
+      });
     }
 
     // Not mined, not in pool, nonce unused: rebroadcast the identical signed transaction (idempotent by hash).
@@ -238,7 +338,10 @@ export class JournaledGateway implements PaymentGateway {
       log.info({ opKey, txHash: op.txHash }, 'rebroadcast journaled transaction');
       return ops.update(opKey, { status: 'submitted', errorMessage: null });
     } catch (e) {
-      return ops.update(opKey, { status: 'unknown', errorMessage: `rebroadcast failed: ${(e as Error).message.slice(0, 200)}` });
+      return ops.update(opKey, {
+        status: 'unknown',
+        errorMessage: `rebroadcast failed: ${(e as Error).message.slice(0, 200)}`,
+      });
     }
   }
 
@@ -247,7 +350,8 @@ export class JournaledGateway implements PaymentGateway {
     const op = await this.reconcile(opKey);
     if (!op) return { status: 'pending', txHash: null, message: 'unknown operation' };
     if (op.status === 'confirmed') return confirmedOutcome(op);
-    if (op.status === 'failed') return { status: 'rejected', code: op.errorCode ?? 'Failed', message: op.errorMessage ?? '' };
+    if (op.status === 'failed')
+      return { status: 'rejected', code: op.errorCode ?? 'Failed', message: op.errorMessage ?? '' };
     if (op.status === 'submitted' && op.txHash) return this.awaitConfirmation(opKey);
     return { status: 'pending', txHash: op.txHash, message: op.errorMessage ?? 'pending' };
   }

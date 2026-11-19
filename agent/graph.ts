@@ -18,7 +18,12 @@ const State = Annotation.Root({
   startedAt: Annotation<number>(),
   initialStateText: Annotation<string>(),
   history: Annotation<AgentTurn[]>({ reducer: (a, b) => a.concat(b), default: () => [] }),
-  pending: Annotation<{ call: ToolCall | null; callId: string; modelContent?: unknown; note?: string } | null>({
+  pending: Annotation<{
+    call: ToolCall | null;
+    callId: string;
+    modelContent?: unknown;
+    note?: string;
+  } | null>({
     reducer: (_a, b) => b,
     default: () => null,
   }),
@@ -42,25 +47,49 @@ export interface GraphDeps {
 }
 
 export function buildAgentGraph(d: GraphDeps) {
-  const log = (s: WorkflowState, kind: string, level: 'info' | 'pending' | 'success' | 'warning' | 'error', message: string, data?: Record<string, unknown>) =>
+  const log = (
+    s: WorkflowState,
+    kind: string,
+    level: 'info' | 'pending' | 'success' | 'warning' | 'error',
+    message: string,
+    data?: Record<string, unknown>,
+  ) =>
     d.activity.append({ invoiceId: BigInt(s.invoiceId), threadId: s.threadId, kind, level, message, data });
 
   const stateText = async (invoiceId: bigint) => {
     const sit = await d.toolbox.observe(invoiceId);
-    return { sit, text: `Current invoice state (from chain and journal):\n${JSON.stringify(d.toolbox.summarize(sit))}\nAllowed now: ${sit.allowedTools.join(', ')}` };
+    return {
+      sit,
+      text: `Current invoice state (from chain and journal):\n${JSON.stringify(d.toolbox.summarize(sit))}\nAllowed now: ${sit.allowedTools.join(', ')}`,
+    };
   };
 
   const observe = async (s: WorkflowState) => {
     const { sit, text } = await stateText(BigInt(s.invoiceId));
     const patch: Partial<WorkflowState> = {};
     if (!s.initialStateText) patch.initialStateText = text;
-    if (isTerminal(sit.invoice.state)) return { ...patch, status: 'done' as const, outcome: `Invoice ${sit.invoice.stateName}` };
+    if (isTerminal(sit.invoice.state))
+      return { ...patch, status: 'done' as const, outcome: `Invoice ${sit.invoice.stateName}` };
     if (sit.invoice.state === InvoiceState.ReviewRequired) {
-      log(s, 'workflow.paused', 'warning', 'Paused for human review. The reviewer decides on-chain; the agent will re-read chain state on resume.');
+      log(
+        s,
+        'workflow.paused',
+        'warning',
+        'Paused for human review. The reviewer decides on-chain; the agent will re-read chain state on resume.',
+      );
       return { ...patch, status: 'awaiting_review' as const };
     }
-    if (sit.pendingPurchase) return { ...patch, status: 'pending_chain' as const, outcome: 'A purchase is in flight; waiting for chain outcome' };
-    if (s.steps >= LIMITS.maxSteps || s.llmCalls >= LIMITS.maxLlmCalls || Date.now() - s.startedAt > LIMITS.maxWallMs) {
+    if (sit.pendingPurchase)
+      return {
+        ...patch,
+        status: 'pending_chain' as const,
+        outcome: 'A purchase is in flight; waiting for chain outcome',
+      };
+    if (
+      s.steps >= LIMITS.maxSteps ||
+      s.llmCalls >= LIMITS.maxLlmCalls ||
+      Date.now() - s.startedAt > LIMITS.maxWallMs
+    ) {
       log(s, 'agent.limit', 'warning', 'Agent step/time budget reached; stopping safely.');
       return { ...patch, status: 'failed' as const, outcome: 'budget limit reached' };
     }
@@ -76,10 +105,28 @@ export function buildAgentGraph(d: GraphDeps) {
       initialStateText: s.initialStateText,
     });
     const isLlm = d.model.id.startsWith('claude:');
-    if (decision.call) log(s, 'agent.decision', 'info', `${isLlm ? 'Claude' : 'Rule-based fallback'} chose ${decision.call.name}${decision.note ? ` — ${decision.note}` : ''}`, { tool: decision.call.name });
-    else log(s, 'agent.stop', 'info', `${isLlm ? 'Claude' : 'Rule-based fallback'} stopped${decision.note ? ` — ${decision.note}` : ''}`);
+    if (decision.call)
+      log(
+        s,
+        'agent.decision',
+        'info',
+        `${isLlm ? 'Claude' : 'Rule-based fallback'} chose ${decision.call.name}${decision.note ? ` — ${decision.note}` : ''}`,
+        { tool: decision.call.name },
+      );
+    else
+      log(
+        s,
+        'agent.stop',
+        'info',
+        `${isLlm ? 'Claude' : 'Rule-based fallback'} stopped${decision.note ? ` — ${decision.note}` : ''}`,
+      );
     return {
-      pending: { call: decision.call, callId: decision.callId, modelContent: decision.modelContent, note: decision.note },
+      pending: {
+        call: decision.call,
+        callId: decision.callId,
+        modelContent: decision.modelContent,
+        note: decision.note,
+      },
       llmCalls: s.llmCalls + (isLlm ? 1 : 0),
       inputTokens: s.inputTokens + (decision.usage?.inputTokens ?? 0),
       outputTokens: s.outputTokens + (decision.usage?.outputTokens ?? 0),
@@ -103,8 +150,14 @@ export function buildAgentGraph(d: GraphDeps) {
 
   const awaitReview = async (s: WorkflowState) => {
     // Note: LangGraph re-executes this node on resume, so nothing with side effects may precede interrupt().
-    const resume = interrupt({ reason: 'review_required', invoiceId: s.invoiceId }) as { by: string } | undefined;
-    log(s, 'workflow.resumed', 'info', `Resumed after review (${resume?.by ?? 'unknown'}); re-reading chain state.`);
+    const resume = interrupt({ reason: 'review_required', invoiceId: s.invoiceId }) as
+      { by: string } | undefined;
+    log(
+      s,
+      'workflow.resumed',
+      'info',
+      `Resumed after review (${resume?.by ?? 'unknown'}); re-reading chain state.`,
+    );
     return { status: 'running' as const };
   };
 
@@ -114,7 +167,11 @@ export function buildAgentGraph(d: GraphDeps) {
     .addNode('act', act)
     .addNode('await_review', awaitReview)
     .addEdge(START, 'observe')
-    .addConditionalEdges('observe', (s) => (s.status === 'running' ? 'decide' : s.status === 'awaiting_review' ? 'await_review' : END), ['decide', 'await_review', END])
+    .addConditionalEdges(
+      'observe',
+      (s) => (s.status === 'running' ? 'decide' : s.status === 'awaiting_review' ? 'await_review' : END),
+      ['decide', 'await_review', END],
+    )
     .addConditionalEdges('decide', (s) => (s.pending?.call ? 'act' : END), ['act', END])
     .addEdge('act', 'observe')
     .addEdge('await_review', 'observe');

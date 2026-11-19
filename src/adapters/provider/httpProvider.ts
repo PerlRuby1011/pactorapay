@@ -37,11 +37,17 @@ export class HttpEvidenceProvider implements EvidenceProvider {
     this.origin = u.origin;
   }
 
-  private async get(path: string, params: Record<string, string>): Promise<{ status: number; body: unknown }> {
+  private async get(
+    path: string,
+    params: Record<string, string>,
+  ): Promise<{ status: number; body: unknown }> {
     const url = new URL(path, this.origin);
     if (url.origin !== this.origin) throw new Error('refusing cross-origin provider request');
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-    const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(this.o.timeoutMs ?? 10_000) });
+    const res = await fetch(url, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(this.o.timeoutMs ?? 10_000),
+    });
     const len = Number(res.headers.get('content-length') ?? 0);
     if (len > MAX_BYTES) throw new Error('provider response too large');
     const reader = res.body?.getReader();
@@ -58,7 +64,7 @@ export class HttpEvidenceProvider implements EvidenceProvider {
       chunks.push(value);
     }
     const text = Buffer.concat(chunks).toString('utf8');
-    let body: unknown = null;
+    let body: unknown;
     try {
       body = JSON.parse(text);
     } catch {
@@ -69,7 +75,8 @@ export class HttpEvidenceProvider implements EvidenceProvider {
 
   async getQuote(invoiceId: bigint, agent: Address) {
     const { status, body } = await this.get('/quote', { invoiceId: invoiceId.toString(), agent });
-    if (status !== 200) throw new Error(`provider quote failed: ${status} ${(body as { error?: string })?.error ?? ''}`);
+    if (status !== 200)
+      throw new Error(`provider quote failed: ${status} ${(body as { error?: string })?.error ?? ''}`);
     const w = SignedQuoteWire.parse(body);
     const quote = quoteFromWire(w.quote);
     const ok = await verifyTypedData({
@@ -100,16 +107,27 @@ export class HttpEvidenceProvider implements EvidenceProvider {
     const signature = await sign(message);
     let res: { status: number; body: unknown };
     try {
-      res = await this.get('/report', { invoiceId: invoiceId.toString(), requestId, nonce, expiresAt: String(expiresAt), signature });
+      res = await this.get('/report', {
+        invoiceId: invoiceId.toString(),
+        requestId,
+        nonce,
+        expiresAt: String(expiresAt),
+        signature,
+      });
     } catch (e) {
       return { ok: false as const, reason: `provider unreachable: ${(e as Error).message}`, retryable: true };
     }
     if (res.status !== 200) {
       const err = (res.body as { error?: string })?.error ?? `http_${res.status}`;
-      return { ok: false as const, reason: err, retryable: res.status === 402 || res.status >= 500 || res.status === 429 };
+      return {
+        ok: false as const,
+        reason: err,
+        retryable: res.status === 402 || res.status >= 500 || res.status === 429,
+      };
     }
     const parsed = SignedReportWire.safeParse(res.body);
-    if (!parsed.success) return { ok: false as const, reason: 'report failed schema validation', retryable: false };
+    if (!parsed.success)
+      return { ok: false as const, reason: 'report failed schema validation', retryable: false };
     const payload = parsed.data;
     const report = reportFromWire(payload.report);
     if (report.requestId !== requestId || report.invoiceId !== invoiceId)
@@ -124,10 +142,22 @@ export class HttpEvidenceProvider implements EvidenceProvider {
       message: report,
       signature: payload.signature as Hex,
     });
-    if (!sigOk) return { ok: false as const, reason: 'report signature does not match provider signer', retryable: false };
+    if (!sigOk)
+      return {
+        ok: false as const,
+        reason: 'report signature does not match provider signer',
+        retryable: false,
+      };
     return {
       ok: true as const,
-      report: { requestId, invoiceId, report, signature: payload.signature as Hex, payload, fetchedAt: Date.now() },
+      report: {
+        requestId,
+        invoiceId,
+        report,
+        signature: payload.signature as Hex,
+        payload,
+        fetchedAt: Date.now(),
+      },
     };
   }
 }

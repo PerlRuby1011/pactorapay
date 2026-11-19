@@ -18,7 +18,8 @@ import { buildContainer, type Container } from '../../src/application/container.
 import { explorerAddr, explorerTx } from '../../src/config.ts';
 import { loadShipments } from '../provider/fixtures.ts';
 
-const json = (v: unknown) => JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? x.toString() : x)));
+const json = (v: unknown) =>
+  JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? x.toString() : x)));
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
 export async function buildAppServer(c: Container = buildContainer()) {
@@ -30,23 +31,26 @@ export async function buildAppServer(c: Container = buildContainer()) {
   app.addHook('onRequest', async (req, reply) => {
     if (req.method === 'GET' || req.method === 'HEAD') return;
     const origin = req.headers.origin;
-    if (origin && !cfg.allowedOrigins.includes(origin)) return reply.code(403).send({ error: 'origin_not_allowed' });
+    if (origin && !cfg.allowedOrigins.includes(origin))
+      return reply.code(403).send({ error: 'origin_not_allowed' });
   });
 
   // ---- sessions: wallet challenge signature → HttpOnly SameSite=Strict cookie + CSRF token
   const sessionOf = (req: FastifyRequest): { address: Address; csrf: string } | null => {
     const m = /(?:^|;\s*)pp_session=([a-f0-9]{64})/.exec(req.headers.cookie ?? '');
     if (!m) return null;
-    const row = db.prepare('SELECT address, csrf, expires_at FROM sessions WHERE token_hash = ?').get(sha(m[1]!)) as
-      | { address: string; csrf: string; expires_at: number }
-      | undefined;
+    const row = db
+      .prepare('SELECT address, csrf, expires_at FROM sessions WHERE token_hash = ?')
+      .get(sha(m[1]!)) as { address: string; csrf: string; expires_at: number } | undefined;
     if (!row || row.expires_at < Date.now()) return null;
     return { address: getAddress(row.address), csrf: row.csrf };
   };
   const requireSession = (req: FastifyRequest, reply: FastifyReply) => {
     const s = sessionOf(req);
     if (!s) {
-      reply.code(401).send({ error: 'not_signed_in', message: 'Sign the ProofPay challenge with your wallet first' });
+      reply
+        .code(401)
+        .send({ error: 'not_signed_in', message: 'Sign the ProofPay challenge with your wallet first' });
       return null;
     }
     if (req.method !== 'GET' && req.headers['x-csrf-token'] !== s.csrf) {
@@ -57,24 +61,72 @@ export async function buildAppServer(c: Container = buildContainer()) {
   };
 
   app.post('/api/auth/challenge', async (req) => {
-    const { address } = z.object({ address: z.string().regex(/^0x[0-9a-fA-F]{40}$/) }).strict().parse(req.body);
+    const { address } = z
+      .object({ address: z.string().regex(/^0x[0-9a-fA-F]{40}$/) })
+      .strict()
+      .parse(req.body);
     const nonce = randomBytes(16).toString('hex');
     const expiresAt = Math.floor(Date.now() / 1000) + 300;
-    db.prepare('INSERT INTO auth_challenges (nonce, address, expires_at) VALUES (?, ?, ?)').run(nonce, getAddress(address), expiresAt);
-    return { nonce, expiresAt, message: challengeMessage({ purpose: 'api-session', audience: 'proofpay-app', chainId: cfg.chainId, contract: cfg.escrow, nonce, expiresAt }) };
+    db.prepare('INSERT INTO auth_challenges (nonce, address, expires_at) VALUES (?, ?, ?)').run(
+      nonce,
+      getAddress(address),
+      expiresAt,
+    );
+    return {
+      nonce,
+      expiresAt,
+      message: challengeMessage({
+        purpose: 'api-session',
+        audience: 'proofpay-app',
+        chainId: cfg.chainId,
+        contract: cfg.escrow,
+        nonce,
+        expiresAt,
+      }),
+    };
   });
 
   app.post('/api/auth/verify', async (req, reply) => {
-    const b = z.object({ address: z.string().regex(/^0x[0-9a-fA-F]{40}$/), nonce: z.string().regex(/^[0-9a-f]{32}$/), signature: z.string().regex(/^0x[0-9a-fA-F]+$/) }).strict().parse(req.body);
-    const ch = db.prepare('SELECT * FROM auth_challenges WHERE nonce = ?').get(b.nonce) as { address: string; expires_at: number; used: number } | undefined;
-    if (!ch || ch.used || ch.expires_at < Date.now() / 1000 || getAddress(ch.address) !== getAddress(b.address)) return reply.code(401).send({ error: 'bad_challenge' });
-    const message = challengeMessage({ purpose: 'api-session', audience: 'proofpay-app', chainId: cfg.chainId, contract: cfg.escrow, nonce: b.nonce, expiresAt: ch.expires_at });
-    if (!(await verifyMessage({ address: getAddress(b.address), message, signature: b.signature as Hex }))) return reply.code(401).send({ error: 'bad_signature' });
+    const b = z
+      .object({
+        address: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
+        nonce: z.string().regex(/^[0-9a-f]{32}$/),
+        signature: z.string().regex(/^0x[0-9a-fA-F]+$/),
+      })
+      .strict()
+      .parse(req.body);
+    const ch = db.prepare('SELECT * FROM auth_challenges WHERE nonce = ?').get(b.nonce) as
+      { address: string; expires_at: number; used: number } | undefined;
+    if (
+      !ch ||
+      ch.used ||
+      ch.expires_at < Date.now() / 1000 ||
+      getAddress(ch.address) !== getAddress(b.address)
+    )
+      return reply.code(401).send({ error: 'bad_challenge' });
+    const message = challengeMessage({
+      purpose: 'api-session',
+      audience: 'proofpay-app',
+      chainId: cfg.chainId,
+      contract: cfg.escrow,
+      nonce: b.nonce,
+      expiresAt: ch.expires_at,
+    });
+    if (!(await verifyMessage({ address: getAddress(b.address), message, signature: b.signature as Hex })))
+      return reply.code(401).send({ error: 'bad_signature' });
     db.prepare('UPDATE auth_challenges SET used = 1 WHERE nonce = ?').run(b.nonce);
     const token = randomBytes(32).toString('hex');
     const csrf = randomBytes(16).toString('hex');
-    db.prepare('INSERT INTO sessions (token_hash, address, csrf, expires_at) VALUES (?, ?, ?, ?)').run(sha(token), getAddress(b.address), csrf, Date.now() + 8 * 3600_000);
-    reply.header('set-cookie', `pp_session=${token}; HttpOnly; SameSite=Strict; Path=/api; Max-Age=28800${cfg.mode === 'aevum' ? '; Secure' : ''}`);
+    db.prepare('INSERT INTO sessions (token_hash, address, csrf, expires_at) VALUES (?, ?, ?, ?)').run(
+      sha(token),
+      getAddress(b.address),
+      csrf,
+      Date.now() + 8 * 3600_000,
+    );
+    reply.header(
+      'set-cookie',
+      `pp_session=${token}; HttpOnly; SameSite=Strict; Path=/api; Max-Age=28800${cfg.mode === 'aevum' ? '; Secure' : ''}`,
+    );
     return { address: getAddress(b.address), csrf };
   });
 
@@ -99,12 +151,21 @@ export async function buildAppServer(c: Container = buildContainer()) {
       agent: c.agent.address,
       roles: cfg.roles,
       demoAttacks: cfg.mode === 'local' || process.env.DEMO_ATTACKS === '1',
-      warning: cfg.mode === 'local' ? 'LOCAL DEVELOPMENT CHAIN. Accounts are generated local-only keys; tokens are a worthless mock.' : null,
+      warning:
+        cfg.mode === 'local'
+          ? 'LOCAL DEVELOPMENT CHAIN. Accounts are generated local-only keys; tokens are a worthless mock.'
+          : null,
     }),
   );
 
   app.get('/api/shipments', async () =>
-    loadShipments().map((s) => ({ label: s.label, shipmentId: labelId(s.label), scenario: s.scenario, description: s.description, demo: true })),
+    loadShipments().map((s) => ({
+      label: s.label,
+      shipmentId: labelId(s.label),
+      scenario: s.scenario,
+      description: s.description,
+      demo: true,
+    })),
   );
 
   app.get('/health', async () => ({ ok: true }));
@@ -127,15 +188,27 @@ export async function buildAppServer(c: Container = buildContainer()) {
     const ids: bigint[] = [];
     for (let i = n; i >= 1n && ids.length < 50; i--) ids.push(i);
     const views = await Promise.all(ids.map((i) => reader.invoice(i)));
-    return json(views.map((v) => ({ id: v.id, state: v.stateName, buyer: v.buyer, principal: formatUsd8(v.terms.principal), shipmentId: v.terms.shipmentId })));
+    return json(
+      views.map((v) => ({
+        id: v.id,
+        state: v.stateName,
+        buyer: v.buyer,
+        principal: formatUsd8(v.terms.principal),
+        shipmentId: v.terms.shipmentId,
+      })),
+    );
   });
 
   app.get('/api/invoices/:id', async (req) => {
     const id = BigInt(idParam.parse(req.params).id);
     const inv = await reader.invoice(id);
     const [block, reviewDeadline] = await Promise.all([client.getBlock(), reader.reviewDeadline(id)]);
-    const shipment = loadShipments().find((s) => labelId(s.label).toLowerCase() === inv.terms.shipmentId.toLowerCase());
-    const opList = ops.listByInvoice(id).map((o) => ({ ...o, rawTx: undefined, explorer: o.txHash ? explorerTx(cfg, o.txHash) : null }));
+    const shipment = loadShipments().find(
+      (s) => labelId(s.label).toLowerCase() === inv.terms.shipmentId.toLowerCase(),
+    );
+    const opList = ops
+      .listByInvoice(id)
+      .map((o) => ({ ...o, rawTx: undefined, explorer: o.txHash ? explorerTx(cfg, o.txHash) : null }));
     const reports = evidence.reportsForInvoice(id).map((r) => ({
       requestId: r.requestId,
       observedMinTenthsC: r.report.observedMinTenthsC,
@@ -146,21 +219,48 @@ export async function buildAppServer(c: Container = buildContainer()) {
       rawDataHash: r.report.rawDataHash,
       fetchedAt: r.fetchedAt,
     }));
-    const finalEvents = await client.getContractEvents({ address: cfg.escrow, abi: proofPayEscrowAbi, eventName: 'Released', args: { invoiceId: id }, fromBlock: cfg.deployBlock });
-    const refundEvents = await client.getContractEvents({ address: cfg.escrow, abi: proofPayEscrowAbi, eventName: 'Refunded', args: { invoiceId: id }, fromBlock: cfg.deployBlock });
+    const finalEvents = await client.getContractEvents({
+      address: cfg.escrow,
+      abi: proofPayEscrowAbi,
+      eventName: 'Released',
+      args: { invoiceId: id },
+      fromBlock: cfg.deployBlock,
+    });
+    const refundEvents = await client.getContractEvents({
+      address: cfg.escrow,
+      abi: proofPayEscrowAbi,
+      eventName: 'Refunded',
+      args: { invoiceId: id },
+      fromBlock: cfg.deployBlock,
+    });
     const fin = finalEvents[0] ?? refundEvents[0];
     return json({
       invoice: inv,
       chainTime: block.timestamp,
       reviewDeadline,
       reviewReasons: describeReasons(inv.reviewReasons),
-      shipment: shipment ? { label: shipment.label, scenario: shipment.scenario, description: shipment.description, demo: true } : null,
+      shipment: shipment
+        ? {
+            label: shipment.label,
+            scenario: shipment.scenario,
+            description: shipment.description,
+            demo: true,
+          }
+        : null,
       operations: opList,
       reports,
       latestQuote: evidence.latestQuote(id),
       run: runner.currentRun(id) ?? null,
       runs: runner.runStats(id),
-      final: fin ? { kind: fin.eventName, amount: fin.args.amount, reason: FinalReason[fin.args.finalReason as keyof typeof FinalReason] ?? '', txHash: fin.transactionHash, explorer: explorerTx(cfg, fin.transactionHash) } : null,
+      final: fin
+        ? {
+            kind: fin.eventName,
+            amount: fin.args.amount,
+            reason: FinalReason[fin.args.finalReason as keyof typeof FinalReason] ?? '',
+            txHash: fin.transactionHash,
+            explorer: explorerTx(cfg, fin.transactionHash),
+          }
+        : null,
       links: { escrow: explorerAddr(cfg, cfg.escrow) },
     });
   });
@@ -174,7 +274,11 @@ export async function buildAppServer(c: Container = buildContainer()) {
   // Server-sent events: backlog + live activity for one invoice.
   app.get('/api/invoices/:id/events', (req, reply) => {
     const id = BigInt(idParam.parse(req.params).id);
-    reply.raw.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
+    reply.raw.writeHead(200, {
+      'content-type': 'text/event-stream',
+      'cache-control': 'no-cache',
+      connection: 'keep-alive',
+    });
     const send = (e: unknown) => reply.raw.write(`data: ${JSON.stringify(json(e))}\n\n`);
     const after = Number((req.query as { after?: string }).after ?? 0);
     for (const e of activity.list(id, after)) send(e);
@@ -192,12 +296,21 @@ export async function buildAppServer(c: Container = buildContainer()) {
   app.get('/api/invoices/:id/reports/:requestId', async (req, reply) => {
     const s = requireSession(req, reply);
     if (!s) return;
-    const p = z.object({ id: z.string().regex(/^\d{1,20}$/), requestId: z.string().regex(/^0x[0-9a-fA-F]{64}$/) }).parse(req.params);
+    const p = z
+      .object({ id: z.string().regex(/^\d{1,20}$/), requestId: z.string().regex(/^0x[0-9a-fA-F]{64}$/) })
+      .parse(req.params);
     const inv = await reader.invoice(BigInt(p.id));
-    if (s.address !== getAddress(inv.buyer) && s.address !== getAddress(inv.terms.reviewer)) return reply.code(403).send({ error: 'forbidden' });
+    if (s.address !== getAddress(inv.buyer) && s.address !== getAddress(inv.terms.reviewer))
+      return reply.code(403).send({ error: 'forbidden' });
     const r = evidence.getReport(p.requestId as Hex);
     if (!r || r.invoiceId !== inv.id) return reply.code(404).send({ error: 'not_found' });
-    return json({ report: reportToWire(r.report), signature: r.signature, readings: r.payload.rawLog.readings, notes_untrusted: r.payload.notes, demo: true });
+    return json({
+      report: reportToWire(r.report),
+      signature: r.signature,
+      readings: r.payload.rawLog.readings,
+      notes_untrusted: r.payload.notes,
+      demo: true,
+    });
   });
 
   app.post('/api/invoices/:id/agent/run', async (req, reply) => {
@@ -205,7 +318,8 @@ export async function buildAppServer(c: Container = buildContainer()) {
     if (!s) return;
     const id = BigInt(idParam.parse(req.params).id);
     const inv = await reader.invoice(id);
-    if (s.address !== getAddress(inv.buyer)) return reply.code(403).send({ error: 'only the invoice buyer can start the agent' });
+    if (s.address !== getAddress(inv.buyer))
+      return reply.code(403).send({ error: 'only the invoice buyer can start the agent' });
     return runner.start(id);
   });
 
@@ -214,17 +328,22 @@ export async function buildAppServer(c: Container = buildContainer()) {
     if (!s) return;
     const id = BigInt(idParam.parse(req.params).id);
     const inv = await reader.invoice(id);
-    if (s.address !== getAddress(inv.buyer) && s.address !== getAddress(inv.terms.reviewer)) return reply.code(403).send({ error: 'forbidden' });
+    if (s.address !== getAddress(inv.buyer) && s.address !== getAddress(inv.terms.reviewer))
+      return reply.code(403).send({ error: 'forbidden' });
     return runner.resume(id, s.address === getAddress(inv.terms.reviewer) ? 'reviewer' : 'buyer');
   });
 
   // ---- DEMO attack harness. Deterministic; bypasses off-chain guards on purpose to show the contract rejects.
   app.post('/api/invoices/:id/demo/bypass', async (req, reply) => {
-    if (!(cfg.mode === 'local' || process.env.DEMO_ATTACKS === '1')) return reply.code(404).send({ error: 'disabled' });
+    if (!(cfg.mode === 'local' || process.env.DEMO_ATTACKS === '1'))
+      return reply.code(404).send({ error: 'disabled' });
     const s = requireSession(req, reply);
     if (!s) return;
     const id = BigInt(idParam.parse(req.params).id);
-    const { attack } = z.object({ attack: z.enum(['redirect_payee', 'after_revoke']) }).strict().parse(req.body);
+    const { attack } = z
+      .object({ attack: z.enum(['redirect_payee', 'after_revoke']) })
+      .strict()
+      .parse(req.body);
     const inv = await reader.invoice(id);
     if (s.address !== getAddress(inv.buyer)) return reply.code(403).send({ error: 'forbidden' });
     return json(await runBypassAttack(c, id, attack));

@@ -30,8 +30,17 @@ console.log(`[local] escrow ${lf.escrow}  MOCK token ${lf.token}  (LOCAL ONLY)`)
 for (const [r, a] of Object.entries(lf.accounts)) console.log(`[local]   ${r.padEnd(15)} ${a.address}`);
 
 const run = (name: string, cmd: string, a: string[]) => {
-  const p = spawn(cmd, a, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PROOFPAY_MODE: 'local' } });
-  const pre = (b: Buffer) => b.toString().split('\n').filter(Boolean).forEach((l) => console.log(`[${name}] ${l}`));
+  const p = spawn(cmd, a, {
+    cwd: ROOT,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, PROOFPAY_MODE: 'local' },
+  });
+  const pre = (b: Buffer) =>
+    b
+      .toString()
+      .split('\n')
+      .filter(Boolean)
+      .forEach((l) => console.log(`[${name}] ${l}`));
   p.stdout!.on('data', pre);
   p.stderr!.on('data', pre);
   p.on('exit', (code) => console.log(`[${name}] exited ${code}`));
@@ -42,7 +51,9 @@ if (!args.has('--chain-only')) {
   run('provider', 'npx', ['tsx', 'services/provider/main.ts']);
   run('app', 'npx', ['tsx', 'services/app/main.ts']);
   if (!args.has('--no-ui')) run('ui', 'npm', ['run', '-w', 'app', 'dev']);
-  console.log('[local] UI → http://127.0.0.1:5173   API → http://127.0.0.1:8787   provider → http://127.0.0.1:8788');
+  console.log(
+    '[local] UI → http://127.0.0.1:5173   API → http://127.0.0.1:8787   provider → http://127.0.0.1:8788',
+  );
 }
 
 const stop = () => {

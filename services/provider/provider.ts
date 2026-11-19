@@ -77,7 +77,10 @@ export class DemoProvider {
     const inv = await this.reader.invoice(invoiceId);
     if (inv.state !== InvoiceState.Funded && inv.state !== InvoiceState.EvidenceRequested)
       throw new ProviderError(409, 'invoice_not_open', `invoice is ${inv.stateName}`);
-    if (getAddress(inv.terms.provider) !== this.d.paymentAddress || getAddress(inv.terms.providerSigner) !== this.d.signer.address)
+    if (
+      getAddress(inv.terms.provider) !== this.d.paymentAddress ||
+      getAddress(inv.terms.providerSigner) !== this.d.signer.address
+    )
       throw new ProviderError(403, 'not_our_invoice', 'invoice names a different provider');
     if (!this.shipments.has(inv.terms.shipmentId.toLowerCase()))
       throw new ProviderError(404, 'unknown_shipment', 'no DEMO record for this shipment');
@@ -105,10 +108,24 @@ export class DemoProvider {
       primaryType: 'EvidenceQuote',
       message: quote,
     });
-    const wire: SignedQuoteWireT = { schema: 'proofpay.v1.quote', quote: quoteToWire(quote), signature, demo: true };
+    const wire: SignedQuoteWireT = {
+      schema: 'proofpay.v1.quote',
+      quote: quoteToWire(quote),
+      signature,
+      demo: true,
+    };
     this.d.db
-      .prepare('INSERT INTO provider_quotes (request_id, invoice_id, agent, price, payload_json, created_at) VALUES (?,?,?,?,?,?)')
-      .run(requestId, invoiceId.toString(), quote.agent, quote.price.toString(), JSON.stringify(wire), Date.now());
+      .prepare(
+        'INSERT INTO provider_quotes (request_id, invoice_id, agent, price, payload_json, created_at) VALUES (?,?,?,?,?,?)',
+      )
+      .run(
+        requestId,
+        invoiceId.toString(),
+        quote.agent,
+        quote.price.toString(),
+        JSON.stringify(wire),
+        Date.now(),
+      );
     return wire;
   }
 
@@ -116,23 +133,35 @@ export class DemoProvider {
    * Releases a purchased report to the buyer or the paying agent. Payment is verified from chain state and the
    * EvidencePurchased log at a block with the configured number of confirmations. Idempotent per requestId.
    */
-  async report(args: { invoiceId: bigint; requestId: Hex; nonce: string; expiresAt: number; signature: Hex }): Promise<SignedReportWireT> {
+  async report(args: {
+    invoiceId: bigint;
+    requestId: Hex;
+    nonce: string;
+    expiresAt: number;
+    signature: Hex;
+  }): Promise<SignedReportWireT> {
     await this.checkChain();
     const nowSec = Math.floor(Date.now() / 1000);
-    if (!/^[0-9a-f]{32}$/.test(args.nonce)) throw new ProviderError(400, 'bad_nonce', 'nonce must be 16 random bytes hex');
-    if (args.expiresAt < nowSec || args.expiresAt > nowSec + 300) throw new ProviderError(401, 'challenge_expired', 'challenge expired or too far in future');
+    if (!/^[0-9a-f]{32}$/.test(args.nonce))
+      throw new ProviderError(400, 'bad_nonce', 'nonce must be 16 random bytes hex');
+    if (args.expiresAt < nowSec || args.expiresAt > nowSec + 300)
+      throw new ProviderError(401, 'challenge_expired', 'challenge expired or too far in future');
 
     const q = this.d.db.prepare('SELECT * FROM provider_quotes WHERE request_id = ?').get(args.requestId) as
-      | { invoice_id: string; agent: string; price: string }
-      | undefined;
-    if (!q || q.invoice_id !== args.invoiceId.toString()) throw new ProviderError(404, 'unknown_request', 'no quote with this request ID for this invoice');
+      { invoice_id: string; agent: string; price: string } | undefined;
+    if (!q || q.invoice_id !== args.invoiceId.toString())
+      throw new ProviderError(404, 'unknown_request', 'no quote with this request ID for this invoice');
 
     // Payment verification at a confirmed block.
     const head = await this.d.client.getBlockNumber({ cacheTime: 0 });
     const confirmedBlock = head - BigInt(Math.max(0, this.d.confirmations - 1));
     const purchase = await this.reader.purchase(args.requestId, confirmedBlock);
     if (purchase.invoiceId !== args.invoiceId || purchase.price !== BigInt(q.price))
-      throw new ProviderError(402, 'payment_not_confirmed', `payment not found at confirmed block ${confirmedBlock}`);
+      throw new ProviderError(
+        402,
+        'payment_not_confirmed',
+        `payment not found at confirmed block ${confirmedBlock}`,
+      );
     const logs = await this.d.client.getContractEvents({
       address: this.d.escrow,
       abi: proofPayEscrowAbi,
@@ -148,7 +177,12 @@ export class DemoProvider {
         l.args.price === BigInt(q.price) &&
         getAddress(l.args.agent!) === getAddress(q.agent),
     );
-    if (!ev || logs.length !== 1) throw new ProviderError(402, 'payment_event_mismatch', 'EvidencePurchased event missing or inconsistent');
+    if (!ev || logs.length !== 1)
+      throw new ProviderError(
+        402,
+        'payment_event_mismatch',
+        'EvidencePurchased event missing or inconsistent',
+      );
     const receipt = await this.d.client.getTransactionReceipt({ hash: ev.transactionHash });
     if (receipt.status !== 'success' || receipt.blockHash !== ev.blockHash)
       throw new ProviderError(402, 'payment_receipt_mismatch', 'payment receipt not canonical');
@@ -169,16 +203,23 @@ export class DemoProvider {
     for (const a of allowed) {
       if (await verifyMessage({ address: a, message, signature: args.signature })) who = a;
     }
-    if (!who) throw new ProviderError(401, 'bad_challenge', 'challenge must be signed by the invoice buyer or the paying agent');
+    if (!who)
+      throw new ProviderError(
+        401,
+        'bad_challenge',
+        'challenge must be signed by the invoice buyer or the paying agent',
+      );
     try {
-      this.d.db.prepare('INSERT INTO provider_access_nonces (nonce, used_at) VALUES (?, ?)').run(args.nonce, Date.now());
+      this.d.db
+        .prepare('INSERT INTO provider_access_nonces (nonce, used_at) VALUES (?, ?)')
+        .run(args.nonce, Date.now());
     } catch {
       throw new ProviderError(401, 'nonce_reused', 'challenge nonce already used');
     }
 
-    const existing = this.d.db.prepare('SELECT payload_json FROM provider_reports WHERE request_id = ?').get(args.requestId) as
-      | { payload_json: string }
-      | undefined;
+    const existing = this.d.db
+      .prepare('SELECT payload_json FROM provider_reports WHERE request_id = ?')
+      .get(args.requestId) as { payload_json: string } | undefined;
     if (existing) return JSON.parse(existing.payload_json);
 
     const shipment = this.shipments.get(inv.terms.shipmentId.toLowerCase());
@@ -217,7 +258,9 @@ export class DemoProvider {
     this.d.db
       .prepare('INSERT OR IGNORE INTO provider_reports (request_id, payload_json, created_at) VALUES (?,?,?)')
       .run(args.requestId, JSON.stringify(wire), Date.now());
-    const stored = this.d.db.prepare('SELECT payload_json FROM provider_reports WHERE request_id = ?').get(args.requestId) as {
+    const stored = this.d.db
+      .prepare('SELECT payload_json FROM provider_reports WHERE request_id = ?')
+      .get(args.requestId) as {
       payload_json: string;
     };
     return JSON.parse(stored.payload_json);
@@ -225,6 +268,7 @@ export class DemoProvider {
 
   private async checkChain() {
     const id = await this.d.client.getChainId();
-    if (id !== this.d.chainId) throw new ProviderError(503, 'wrong_chain', `RPC chain ${id} != configured ${this.d.chainId}`);
+    if (id !== this.d.chainId)
+      throw new ProviderError(503, 'wrong_chain', `RPC chain ${id} != configured ${this.d.chainId}`);
   }
 }

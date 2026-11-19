@@ -17,7 +17,10 @@ export async function buildProviderServer(opts: { cfg?: Config; dataDir?: string
   if (!key) throw new Error('provider signer key missing (PROVIDER_SIGNER_PRIVATE_KEY or local.json)');
   const paymentAddress = cfg.roles.provider;
   if (!paymentAddress) throw new Error('provider payment address missing (PROVIDER_PAYMENT_ADDRESS)');
-  const client = createPublicClient({ chain: chainFor(cfg), transport: http(cfg.rpcUrl, { timeout: 15_000, retryCount: 2 }) });
+  const client = createPublicClient({
+    chain: chainFor(cfg),
+    transport: http(cfg.rpcUrl, { timeout: 15_000, retryCount: 2 }),
+  });
   const db = openDb(join(opts.dataDir ?? DATA_DIR, 'provider.db'), { appSchema: false });
   const provider = new DemoProvider({
     db,
@@ -32,13 +35,20 @@ export async function buildProviderServer(opts: { cfg?: Config; dataDir?: string
     audience: cfg.providerPublicOrigin,
   });
 
-  const app = Fastify({ loggerInstance: logger.child({ svc: 'provider' }), bodyLimit: 8 * 1024, trustProxy: false });
+  const app = Fastify({
+    loggerInstance: logger.child({ svc: 'provider' }),
+    bodyLimit: 8 * 1024,
+    trustProxy: false,
+  });
   await app.register(rateLimit, { max: 60, timeWindow: '1 minute' });
 
   app.setErrorHandler((err, _req, reply) => {
-    if (err instanceof ProviderError) return reply.code(err.status).send({ error: err.code, message: err.message, demo: true });
-    if (err instanceof z.ZodError) return reply.code(400).send({ error: 'bad_request', message: 'invalid parameters' });
-    if ((err as { statusCode?: number }).statusCode === 429) return reply.code(429).send({ error: 'rate_limited' });
+    if (err instanceof ProviderError)
+      return reply.code(err.status).send({ error: err.code, message: err.message, demo: true });
+    if (err instanceof z.ZodError)
+      return reply.code(400).send({ error: 'bad_request', message: 'invalid parameters' });
+    if ((err as { statusCode?: number }).statusCode === 429)
+      return reply.code(429).send({ error: 'rate_limited' });
     app.log.error({ err: { message: (err as Error).message } }, 'provider error');
     return reply.code(500).send({ error: 'internal' });
   });
@@ -46,10 +56,17 @@ export async function buildProviderServer(opts: { cfg?: Config; dataDir?: string
   app.get('/health', async () => ({ ok: true, service: 'proofpay-demo-provider', demo: true }));
   app.get('/ready', async () => {
     const id = await client.getChainId();
-    return { ok: id === cfg.chainId, chainId: id, escrow: cfg.escrow, signer: privateKeyToAccount(key).address };
+    return {
+      ok: id === cfg.chainId,
+      chainId: id,
+      escrow: cfg.escrow,
+      signer: privateKeyToAccount(key).address,
+    };
   });
 
-  const QuoteQ = z.object({ invoiceId: z.string().regex(/^\d{1,30}$/), agent: z.string().regex(/^0x[0-9a-fA-F]{40}$/) }).strict();
+  const QuoteQ = z
+    .object({ invoiceId: z.string().regex(/^\d{1,30}$/), agent: z.string().regex(/^0x[0-9a-fA-F]{40}$/) })
+    .strict();
   app.get('/quote', async (req) => {
     const q = QuoteQ.parse(req.query);
     return provider.quote(BigInt(q.invoiceId), getAddress(q.agent));

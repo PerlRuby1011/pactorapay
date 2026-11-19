@@ -29,7 +29,12 @@ export async function runBypassAttack(c: Container, invoiceId: bigint, attack: A
       requestId: labelId(`DEMO-ATTACK-${invoiceId}-${Date.now()}`),
       expiry: now + 600n,
     };
-    signature = await evil.signTypedData({ domain: proofPayDomain(c.cfg.chainId, c.cfg.escrow), types: eip712Types, primaryType: 'EvidenceQuote', message: quote });
+    signature = await evil.signTypedData({
+      domain: proofPayDomain(c.cfg.chainId, c.cfg.escrow),
+      types: eip712Types,
+      primaryType: 'EvidenceQuote',
+      message: quote,
+    });
   } else {
     const latest = c.evidence.latestQuote(invoiceId);
     quote = latest?.quote ?? {
@@ -54,8 +59,21 @@ export async function runBypassAttack(c: Container, invoiceId: bigint, attack: A
     message: `DEMO ATTACK HARNESS (deterministic, not the LLM): sending a ${attack} purchase directly from the agent wallet, bypassing off-chain guards`,
     data: { attack, payee: quote.provider },
   });
-  const data = encodeFunctionData({ abi: proofPayEscrowAbi, functionName: 'purchaseEvidence', args: [invoiceId, quote, signature] });
-  const out = await c.gateway.sendExpectingRevert({ opKey: `attack:${attack}:${invoiceId}:${Date.now()}`, kind: 'attack_demo', invoiceId, requestId: null, threadId: null }, data);
+  const data = encodeFunctionData({
+    abi: proofPayEscrowAbi,
+    functionName: 'purchaseEvidence',
+    args: [invoiceId, quote, signature],
+  });
+  const out = await c.gateway.sendExpectingRevert(
+    {
+      opKey: `attack:${attack}:${invoiceId}:${Date.now()}`,
+      kind: 'attack_demo',
+      invoiceId,
+      requestId: null,
+      threadId: null,
+    },
+    data,
+  );
   const after = await c.reader.invoice(invoiceId);
   const rejected = out.status === 'rejected';
   c.activity.append({
@@ -63,8 +81,16 @@ export async function runBypassAttack(c: Container, invoiceId: bigint, attack: A
     threadId: null,
     kind: 'demo.attack.result',
     level: rejected ? 'success' : 'error',
-    message: rejected ? `Contract rejected the ${attack} attempt: ${out.message}. No funds moved.` : `Unexpected outcome: ${out.status}`,
+    message: rejected
+      ? `Contract rejected the ${attack} attempt: ${out.message}. No funds moved.`
+      : `Unexpected outcome: ${out.status}`,
     data: { ...out },
   });
-  return { outcome: out, budgetBefore: inv.unusedBudget, budgetAfter: after.unusedBudget, stateAfter: after.stateName, demoHarness: true as const };
+  return {
+    outcome: out,
+    budgetBefore: inv.unusedBudget,
+    budgetAfter: after.unusedBudget,
+    stateAfter: after.stateName,
+    demoHarness: true as const,
+  };
 }

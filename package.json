@@ -4,8 +4,13 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22.12" },
-  "workspaces": ["packages/proofpay-core", "app"],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/proofpay-core",
+    "app"
+  ],
   "scripts": {
     "abi": "node scripts/gen-abi.mjs",
     "build:contracts": "cd contracts && forge build",

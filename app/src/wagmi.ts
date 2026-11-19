@@ -7,7 +7,11 @@ export function chainFromConfig(c: AppConfig) {
   return defineChain({
     id: c.chainId,
     name: c.mode === 'local' ? 'Local Anvil (MOCK)' : 'QDay Aevum Testnet',
-    nativeCurrency: { name: c.mode === 'local' ? 'ETH (local)' : 'tQDAY', symbol: c.mode === 'local' ? 'ETH' : 'tQDAY', decimals: 18 },
+    nativeCurrency: {
+      name: c.mode === 'local' ? 'ETH (local)' : 'tQDAY',
+      symbol: c.mode === 'local' ? 'ETH' : 'tQDAY',
+      decimals: 18,
+    },
     rpcUrls: { default: { http: [c.mode === 'local' ? `${location.origin}${c.rpcUrl}` : c.rpcUrl] } },
     blockExplorers: c.explorerUrl ? { default: { name: 'Explorer', url: c.explorerUrl } } : undefined,
     testnet: true,
@@ -27,5 +31,10 @@ export function makeWagmiConfig(c: AppConfig, role: LocalRole) {
       ? // Mock connector forwards signing to Anvil, which holds these local dev accounts unlocked.
         [mock({ accounts: [c.roles[role]!], features: { defaultConnected: true, reconnect: true } })]
       : [injected()];
-  return createConfig({ chains: [chain], connectors, transports: { [chain.id]: http() } as never, ssr: false });
+  return createConfig({
+    chains: [chain],
+    connectors,
+    transports: { [chain.id]: http() } as never,
+    ssr: false,
+  });
 }

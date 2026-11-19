@@ -53,7 +53,8 @@ export function situation(i: SituationInput): EvidenceSituation {
   const beforeDeadline = i.nowSec <= inv.terms.settlementDeadline;
 
   const pendingPurchase =
-    i.ops.find((o) => o.kind === 'purchase' && ['planned', 'submitted', 'unknown'].includes(o.status)) ?? null;
+    i.ops.find((o) => o.kind === 'purchase' && ['planned', 'submitted', 'unknown'].includes(o.status)) ??
+    null;
   const unreported = i.chainPurchases.filter((p) => !p.reportSubmitted);
   // Agent may only submit reports bought under its current grant version (contract rule ReportInvalid(5)).
   const usable = unreported.find((p) => p.grantVersion === g.version) ?? null;
@@ -75,7 +76,8 @@ export function situation(i: SituationInput): EvidenceSituation {
 
   const open = inv.state === InvoiceState.Funded || inv.state === InvoiceState.EvidenceRequested;
   const missing: string[] = [];
-  if (open) missing.push('signed temperature report covering the agreed window (evidence type TEMPERATURE_LOG_V1)');
+  if (open)
+    missing.push('signed temperature report covering the agreed window (evidence type TEMPERATURE_LOG_V1)');
 
   const allowed: ToolName[] = ['get_invoice', 'list_missing_evidence', 'explain'];
   if (open && beforeDeadline && !pendingPurchase) {
@@ -87,7 +89,8 @@ export function situation(i: SituationInput): EvidenceSituation {
       allowed.push(validQuote ? 'purchase_evidence' : 'get_quote');
     }
   }
-  if (inv.state === InvoiceState.EvidenceRequested && can(4) && !pendingPurchase) allowed.push('request_review');
+  if (inv.state === InvoiceState.EvidenceRequested && can(4) && !pendingPurchase)
+    allowed.push('request_review');
 
   return {
     invoice: inv,

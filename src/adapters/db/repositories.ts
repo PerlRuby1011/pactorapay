@@ -74,14 +74,18 @@ export class SqliteOperationRepository implements OperationRepository {
 
   listByInvoice(invoiceId: bigint) {
     return (
-      this.db.prepare('SELECT * FROM operations WHERE invoice_id = ? ORDER BY created_at').all(invoiceId.toString()) as Row[]
+      this.db
+        .prepare('SELECT * FROM operations WHERE invoice_id = ? ORDER BY created_at')
+        .all(invoiceId.toString()) as Row[]
     ).map(toOp);
   }
 
   listOpen() {
     return (
       this.db
-        .prepare("SELECT * FROM operations WHERE status IN ('planned','submitted','unknown') ORDER BY created_at")
+        .prepare(
+          "SELECT * FROM operations WHERE status IN ('planned','submitted','unknown') ORDER BY created_at",
+        )
         .all() as Row[]
     ).map(toOp);
   }
@@ -89,7 +93,9 @@ export class SqliteOperationRepository implements OperationRepository {
   listConfirmedSince(sinceMs: number) {
     return (
       this.db
-        .prepare("SELECT * FROM operations WHERE status = 'confirmed' AND updated_at >= ? ORDER BY created_at")
+        .prepare(
+          "SELECT * FROM operations WHERE status = 'confirmed' AND updated_at >= ? ORDER BY created_at",
+        )
         .all(sinceMs) as Row[]
     ).map(toOp);
   }
@@ -112,7 +118,13 @@ export class SqliteEvidenceRepository implements EvidenceRepository {
       .prepare(
         'INSERT OR IGNORE INTO quotes (request_id, invoice_id, payload_json, signature, created_at) VALUES (?, ?, ?, ?, ?)',
       )
-      .run(q.requestId, q.invoiceId.toString(), JSON.stringify(quoteToWire(q.quote)), q.signature, q.createdAt);
+      .run(
+        q.requestId,
+        q.invoiceId.toString(),
+        JSON.stringify(quoteToWire(q.quote)),
+        q.signature,
+        q.createdAt,
+      );
   }
 
   private rowToQuote(r: Row): StoredQuote {
@@ -139,7 +151,9 @@ export class SqliteEvidenceRepository implements EvidenceRepository {
 
   saveReport(r: StoredReport) {
     this.db
-      .prepare('INSERT OR IGNORE INTO reports (request_id, invoice_id, payload_json, fetched_at) VALUES (?, ?, ?, ?)')
+      .prepare(
+        'INSERT OR IGNORE INTO reports (request_id, invoice_id, payload_json, fetched_at) VALUES (?, ?, ?, ?)',
+      )
       .run(r.requestId, r.invoiceId.toString(), JSON.stringify(r.payload), r.fetchedAt);
   }
 
@@ -162,7 +176,9 @@ export class SqliteEvidenceRepository implements EvidenceRepository {
 
   reportsForInvoice(invoiceId: bigint) {
     return (
-      this.db.prepare('SELECT * FROM reports WHERE invoice_id = ? ORDER BY fetched_at').all(invoiceId.toString()) as Row[]
+      this.db
+        .prepare('SELECT * FROM reports WHERE invoice_id = ? ORDER BY fetched_at')
+        .all(invoiceId.toString()) as Row[]
     ).map((r) => this.rowToReport(r));
   }
 }
