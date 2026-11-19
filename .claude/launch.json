@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "proofpay-ui", "runtimeExecutable": "npm", "runtimeArgs": ["run", "-w", "app", "dev"], "port": 5173 }
+  ]
+}
