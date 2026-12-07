@@ -336,6 +336,11 @@ describe('API authorization', () => {
       (await run({ cookie: buyer.cookie, 'x-csrf-token': buyer.csrf, origin: 'http://127.0.0.1:5173' }))
         .statusCode,
     ).toBe(200);
+    // public config never carries key material
+    const pub = await app.inject({ method: 'GET', url: '/api/config' });
+    const text = pub.body;
+    for (const k of Object.values(S.cfg.localKeys!)) expect(text).not.toContain(k.slice(2));
+    expect(text).not.toMatch(/0x[0-9a-fA-F]{64}|privateKey|mnemonic|sk-ant-/);
     // replayed challenge is refused
     const acct = privateKeyToAccount(S.cfg.localKeys!.buyer as Hex);
     const ch = (

@@ -10,7 +10,12 @@ import type { AgentToolbox } from '../src/application/agentTools.ts';
  * LangGraph is orchestration only. Payment truth lives in the contract; operation truth in the journal.
  * Every node re-derives the situation from chain + journal, so resuming from any checkpoint is safe.
  */
-export const LIMITS = { maxSteps: 12, maxLlmCalls: 10, maxWallMs: 180_000 };
+export const LIMITS = {
+  maxSteps: 12,
+  maxLlmCalls: 10,
+  // CPU-only local models need more wall time; still bounded.
+  maxWallMs: Number(process.env.AGENT_MAX_WALL_MS ?? 600_000),
+};
 
 const State = Annotation.Root({
   invoiceId: Annotation<string>(),
@@ -104,22 +109,17 @@ export function buildAgentGraph(d: GraphDeps) {
       history: s.history,
       initialStateText: s.initialStateText,
     });
-    const isLlm = d.model.id.startsWith('claude:');
+    const isLlm = d.model.kind === 'llm';
     if (decision.call)
       log(
         s,
         'agent.decision',
         'info',
-        `${isLlm ? 'Claude' : 'Rule-based fallback'} chose ${decision.call.name}${decision.note ? ` — ${decision.note}` : ''}`,
-        { tool: decision.call.name },
+        `${d.model.label} chose ${decision.call.name}${decision.note ? ` — ${decision.note}` : ''}`,
+        { tool: decision.call.name, model: d.model.id, modelKind: d.model.kind, input: decision.call.input },
       );
     else
-      log(
-        s,
-        'agent.stop',
-        'info',
-        `${isLlm ? 'Claude' : 'Rule-based fallback'} stopped${decision.note ? ` — ${decision.note}` : ''}`,
-      );
+      log(s, 'agent.stop', 'info', `${d.model.label} stopped${decision.note ? ` — ${decision.note}` : ''}`);
     return {
       pending: {
         call: decision.call,

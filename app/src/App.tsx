@@ -621,6 +621,10 @@ function InvoiceScreen(props: {
 
         <section className="card">
           <h3>Actions</h3>
+          <p className="hint" title={cfg.agentModelReason}>
+            Agent: <strong>{cfg.agentModelKind === 'llm' ? 'AI model' : 'No-AI fallback'}</strong> —{' '}
+            {cfg.agentModelReason}
+          </p>
           {!signedIn && (isBuyer || isReviewer) && (
             <p className="hint">
               Sign in (wallet challenge, no transaction) to start the agent or view full evidence.
@@ -629,7 +633,7 @@ function InvoiceScreen(props: {
           <div className="actions">
             {isBuyer && open && grantActive && (
               <button className="primary" disabled={!signedIn} onClick={act(() => api.runAgent(id))}>
-                Run agent ({cfg.agentMode === 'rule' ? 'rule-based fallback' : cfg.agentModel})
+                Run agent ({cfg.agentModelLabel})
               </button>
             )}
             {isBuyer && !terminal && grantActive && (

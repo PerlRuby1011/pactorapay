@@ -6,6 +6,8 @@ import type { AgentContext, AgentDecision, AgentModel } from '../../domain/inter
  */
 export class RuleBasedModel implements AgentModel {
   readonly id = 'rule-based-fallback';
+  readonly kind = 'rule' as const;
+  readonly label = 'Rule-based fallback (no AI)';
   private seq = 0;
 
   async decide(ctx: AgentContext): Promise<AgentDecision> {

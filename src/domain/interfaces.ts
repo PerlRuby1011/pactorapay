@@ -89,7 +89,11 @@ export interface ActivityLog {
 
 /** One decision step of the agent. Implementations: Claude (tool use) and labelled rule-based fallback. */
 export interface AgentModel {
-  readonly id: string; // e.g. "claude:claude-opus-5-5" or "rule-based-fallback"
+  readonly id: string; // e.g. "openai-compatible:qwen2.5:3b@127.0.0.1:11434", "claude:claude-opus-5-5", "rule-based-fallback"
+  /** 'llm' = a real language model chooses tools; 'rule' = labelled deterministic fallback (no AI). */
+  readonly kind: 'llm' | 'rule';
+  /** Short human label for activity logs and the UI. */
+  readonly label: string;
   decide(ctx: AgentContext): Promise<AgentDecision>;
 }
 export interface AgentContext {

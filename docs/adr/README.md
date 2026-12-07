@@ -41,3 +41,11 @@ pnpm is not installed on the dev machine; npm workspaces suffice. No Redis, brok
 ## ADR-009 Canonical ABI and schemas in `packages/proofpay-core` (2026-11-18)
 ABI is generated from Foundry output by `npm run abi` and committed; EIP-712 type definitions and zod
 report/quote schemas live only there. Contract tests and TS tests both check the same typehash strings.
+
+## ADR-010 Free-first, provider-neutral AI (2026-12-06)
+The default agent mode is `auto`: a free local model served by any OpenAI-compatible chat-completions endpoint
+with tool calling (Ollama, llama.cpp, LM Studio, vLLM, …), via a plain-`fetch` adapter with no vendor SDK. If no
+such model is available, the labelled rule-based fallback runs and the UI/logs say why. Claude remains an optional,
+explicitly configured adapter (`AGENT_MODE=claude`). All adapters share one prompt and one tool list generated from
+the runtime zod schemas (`src/application/agentPrompt.ts`), so authority checks are identical regardless of model.
+An LLM endpoint error mid-run stops the run safely; it never silently switches to the fallback.

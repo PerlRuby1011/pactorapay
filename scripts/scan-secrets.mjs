@@ -24,8 +24,26 @@ for (const f of files) {
     for (const r of rules) if (r.re.test(line)) findings.push(`${f}:${i + 1}: ${r.name}`);
   });
 }
+if (process.argv.includes('--history')) {
+  // Every line ever added in any commit on any branch.
+  const log = execSync('git log --all -p --no-color --unified=0', {
+    encoding: 'utf8',
+    maxBuffer: 512 * 1024 * 1024,
+  });
+  let file = '';
+  for (const line of log.split('\n')) {
+    if (line.startsWith('+++ b/')) file = line.slice(6);
+    if (!line.startsWith('+') || line.startsWith('+++') || skip.some((r) => r.test(file))) continue;
+    for (const r of rules) if (r.re.test(line)) findings.push(`history ${file}: ${r.name}`);
+  }
+  for (const f of execSync('git log --all --name-only --format=', { encoding: 'utf8' }).split('\n'))
+    if (f && forbiddenPaths.some((r) => r.test(f)))
+      findings.push(`history ${f}: file must never be committed`);
+}
 if (findings.length) {
   console.error('Possible secrets found:\n' + findings.join('\n'));
   process.exit(1);
 }
-console.log(`secret scan: ${files.length} tracked files, no findings`);
+console.log(
+  `secret scan: ${files.length} tracked files${process.argv.includes('--history') ? ' + full git history' : ''}, no findings`,
+);

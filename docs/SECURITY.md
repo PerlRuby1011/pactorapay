@@ -16,11 +16,13 @@ analyzer triage. Threats and trust boundaries: [THREAT_MODEL.md](THREAT_MODEL.md
 | Contract | `nonReentrant`, CEI (events and state before transfers), SafeERC20, exact-delta deposits | `HostileToken.t.sol` (reentrant token, fee-on-transfer) |
 | Agent | No transfer/payee/endpoint tools; strict zod schemas; allowed tools derived from chain state | `unit.test.ts` (schema boundary, situation rules) |
 | Agent | Untrusted provider text is sanitized, delimited (`untrusted_*`) and never used for authority | `unit.test.ts`; demo `injection` scenario |
+| Agent | LLM adapter: endpoint from config only, `redirect: 'error'`, 1 MiB response cap, timeouts, unknown tools and unparseable arguments stop the run, endpoint errors never fall back silently; optional API key only in a header and redacted from logs | `llm.test.ts` (incl. hostile scripted model that fabricates IDs and calls tools early: 0 tokens spent) |
 | App | Write-ahead journal; no resubmission without reconciliation; per-wallet nonce serialization | `integration.test.ts` (crash, timeout, drop, replacement, reorg, concurrency) |
 | Provider | Report access needs buyer/agent challenge signature, fresh nonce, confirmed payment and matching event | `integration.test.ts` (provider access control) |
 | Provider client | Fixed origin, `redirect: 'error'`, 512 KiB cap, timeouts, schema + signature verification | `integration.test.ts` (redirect to metadata address refused) |
 | API | Wallet-challenge sessions (single-use nonce, expiry), HttpOnly SameSite=Strict cookie, CSRF header, origin allowlist, per-invoice role checks, rate limits, body limits | `integration.test.ts` (API authorization) |
-| Repo | `.env` ignored; `.env.example`; gitleaks (CI, full history) + `scripts/scan-secrets.mjs`; logger redaction | CI |
+| Repo | `.env` ignored; `.env.example`; gitleaks (CI, full history) + `scripts/scan-secrets.mjs --history`; logger redaction | CI; audit 2026-12-06: no secrets in tracked files or any commit, runtime key files 0600 and ignored, services bound to 127.0.0.1 |
+| API | `/api/config` carries no key material | `integration.test.ts` |
 
 ## Analyzer triage
 

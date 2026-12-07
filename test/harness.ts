@@ -10,7 +10,9 @@ import { buildContainer } from '../src/application/container.ts';
 import { buildProviderServer } from '../services/provider/main.ts';
 
 /** Isolated Anvil + deployment + DEMO provider for integration tests (LOCAL/TEST ONLY). */
-export async function startStack(opts: { providerPort?: number } = {}) {
+export async function startStack(
+  opts: { providerPort?: number; llmBaseUrl?: string; llmModel?: string } = {},
+) {
   const port = 20000 + Math.floor(Math.random() * 20000);
   const providerPort = opts.providerPort ?? port + 1;
   const rpcUrl = `http://127.0.0.1:${port}`;
@@ -49,6 +51,9 @@ export async function startStack(opts: { providerPort?: number } = {}) {
     providerPort,
     allowedOrigins: ['http://127.0.0.1:5173'],
     agentMode: 'rule',
+    llmBaseUrl: opts.llmBaseUrl ?? 'http://127.0.0.1:9/v1',
+    llmModel: opts.llmModel ?? 'mock-model',
+    llmTimeoutMs: 10_000,
     anthropicModel: 'claude-opus-5-5',
     agentEffort: 'low',
     roles: Object.fromEntries(ROLES.map((r) => [r, a(r)])) as Config['roles'],

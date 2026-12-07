@@ -14,8 +14,7 @@ import {
 import { JournaledGateway, NonceAllocator, type GatewayDeps } from '../adapters/chain/gateway.ts';
 import { chainFor } from '../adapters/chain/chains.ts';
 import { HttpEvidenceProvider } from '../adapters/provider/httpProvider.ts';
-import { RuleBasedModel } from '../adapters/model/ruleBased.ts';
-import { ClaudeModel } from '../adapters/model/claude.ts';
+import { modelForMode } from './modelSelection.ts';
 import { AgentToolbox } from './agentTools.ts';
 import { AgentRunner } from './agentRunner.ts';
 import { buildAgentGraph } from '../../agent/graph.ts';
@@ -29,6 +28,7 @@ export function buildContainer(
     dataDir?: string;
     faults?: GatewayDeps['faults'];
     model?: AgentModel;
+    modelReason?: string;
     receiptTimeoutMs?: number;
   } = {},
 ) {
@@ -96,11 +96,10 @@ export function buildContainer(
     agent,
   });
 
-  const model: AgentModel =
-    opts.model ??
-    (cfg.agentMode === 'claude'
-      ? new ClaudeModel({ model: cfg.anthropicModel, effort: cfg.agentEffort })
-      : new RuleBasedModel());
+  const choice = opts.model
+    ? { model: opts.model, reason: opts.modelReason ?? 'provided by caller' }
+    : modelForMode(cfg);
+  const model: AgentModel = choice.model;
 
   const checkpointer = SqliteSaver.fromConnString(join(dataDir, 'checkpoints.db'));
   const graph = buildAgentGraph({ toolbox, model, activity, checkpointer });
@@ -129,6 +128,7 @@ export function buildContainer(
     provider,
     toolbox,
     model,
+    modelReason: choice.reason,
     graph,
     runner,
     agent,

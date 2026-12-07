@@ -41,7 +41,12 @@ export interface Config {
   appPort: number;
   providerPort: number;
   allowedOrigins: string[];
-  agentMode: 'rule' | 'claude';
+  /** auto = free local LLM if reachable, else labelled rule-based fallback (free-first default). */
+  agentMode: AgentMode;
+  /** Provider-neutral OpenAI-compatible endpoint (Ollama, llama.cpp, LM Studio, vLLM, …). */
+  llmBaseUrl: string;
+  llmModel: string;
+  llmTimeoutMs: number;
   anthropicModel: string;
   agentEffort: 'low' | 'medium' | 'high';
   /** Role addresses known to this deployment (public). */
@@ -52,9 +57,17 @@ export interface Config {
     >
   >;
   /** Server-side secrets. Never sent to the UI or logged. */
-  secrets: { agentKey?: Hex; providerSignerKey?: Hex; attackerKey?: Hex };
+  secrets: { agentKey?: Hex; providerSignerKey?: Hex; attackerKey?: Hex; llmApiKey?: string };
   /** Local-only: demo keys for scripted demos (buyer, reviewer). Undefined in aevum mode. */
   localKeys?: Record<string, Hex>;
+}
+
+export type AgentMode = 'auto' | 'local-llm' | 'rule' | 'claude';
+export function parseAgentMode(v: string | undefined): AgentMode {
+  const m = (v ?? 'auto') as AgentMode;
+  if (!['auto', 'local-llm', 'rule', 'claude'].includes(m))
+    throw new Error(`AGENT_MODE must be auto | local-llm | rule | claude`);
+  return m;
 }
 
 export function readLocalFile(): LocalFileT | null {
@@ -74,7 +87,10 @@ export function loadConfig(): Config {
     appPort: Number(env('APP_PORT') ?? 8787),
     providerPort: Number(env('PROVIDER_PORT') ?? 8788),
     allowedOrigins: (env('ALLOWED_ORIGINS') ?? 'http://127.0.0.1:5173,http://localhost:5173').split(','),
-    agentMode: (env('AGENT_MODE') ?? 'rule') as 'rule' | 'claude',
+    agentMode: parseAgentMode(env('AGENT_MODE')),
+    llmBaseUrl: env('LLM_BASE_URL') ?? 'http://127.0.0.1:11434/v1',
+    llmModel: env('LLM_MODEL') ?? 'llama3.2:3b',
+    llmTimeoutMs: Number(env('LLM_TIMEOUT_MS') ?? 180_000),
     anthropicModel: env('ANTHROPIC_MODEL') ?? 'claude-opus-5-5',
     agentEffort: (env('AGENT_EFFORT') ?? 'low') as 'low' | 'medium' | 'high',
   };
@@ -104,7 +120,12 @@ export function loadConfig(): Config {
         agent: a('agent'),
         attacker: a('attacker'),
       },
-      secrets: { agentKey: k('agent'), providerSignerKey: k('providerSigner'), attackerKey: k('attacker') },
+      secrets: {
+        agentKey: k('agent'),
+        providerSignerKey: k('providerSigner'),
+        attackerKey: k('attacker'),
+        llmApiKey: env('LLM_API_KEY'),
+      },
       localKeys: Object.fromEntries(Object.entries(lf.accounts).map(([r, v]) => [r, v.privateKey as Hex])),
     };
   }
@@ -141,6 +162,7 @@ export function loadConfig(): Config {
     secrets: {
       agentKey: optKey('AGENT_PRIVATE_KEY'),
       providerSignerKey: optKey('PROVIDER_SIGNER_PRIVATE_KEY'),
+      llmApiKey: env('LLM_API_KEY'),
     },
   };
 }

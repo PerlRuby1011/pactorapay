@@ -7,8 +7,11 @@ export interface AppConfig {
   token: `0x${string}`;
   tokenIsMock: boolean;
   tokenSymbol: string;
-  agentMode: 'rule' | 'claude';
+  agentMode: string;
   agentModel: string;
+  agentModelKind: 'llm' | 'rule';
+  agentModelLabel: string;
+  agentModelReason: string;
   agent: `0x${string}`;
   roles: Partial<Record<string, `0x${string}`>>;
   demoAttacks: boolean;

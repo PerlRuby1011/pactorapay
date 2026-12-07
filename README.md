@@ -31,6 +31,7 @@ supplier; authentic adverse evidence goes to a human reviewer. (Amounts are illu
 | Every funded state has a time-based exit (deadline refund, review-timeout outcome) | Contract |
 | No duplicate payment after crash/timeout/reorg | Journal + chain reconciliation (app) |
 | Model can only call 8 narrow tools; untrusted report text never grants authority | Application |
+| AI is free-first: local open model by default, Claude optional, labelled no-AI fallback | Application (`AGENT_MODE`) |
 
 ## Quick start (local, no paid keys, no Aevum credentials)
 
@@ -119,7 +120,9 @@ Local mode needs no configuration. Aevum mode reads environment variables (`.env
 | `CONFIRMATIONS` | Sequencer confirmations before an op counts as confirmed (default 2 on Aevum) |
 | `*_ADDRESS` | Public role addresses (buyer, supplier, reviewer, provider payment/signer, agent) |
 | `AGENT_PRIVATE_KEY`, `PROVIDER_SIGNER_PRIVATE_KEY` | Dedicated testnet keys, server-side only |
-| `AGENT_MODE`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `AGENT_EFFORT` | `rule` (labelled fallback) or `claude` |
+| `AGENT_MODE` | `auto` (default: free local model if available, else labelled no-AI fallback), `local-llm`, `rule`, `claude` |
+| `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` | Any OpenAI-compatible endpoint with tool calling (default Ollama `http://127.0.0.1:11434/v1`, `llama3.2:3b`) |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `AGENT_EFFORT` | Optional paid Claude adapter (`AGENT_MODE=claude`) |
 
 ## Aevum testnet
 
@@ -171,7 +174,8 @@ endpoints are documented ([docs/ROADMAP.md](docs/ROADMAP.md)).
 ## Known limitations
 
 - Aevum deployment and testnet E2E are pending (see above). Testnet latency/gas are not yet measured.
-- The Claude agent path is implemented but has not been evaluated with a live API key yet ([docs/AGENT_EVAL.md](docs/AGENT_EVAL.md)).
+- The optional Claude adapter is implemented but has not been run (no API key). The free local-model path is evaluated in [docs/AGENT_EVAL.md](docs/AGENT_EVAL.md).
+- Local models on CPU-only machines are slow (measured ~7 s per decision warm, much slower under memory pressure).
 - `docker compose` files are written but not yet run on this machine (Docker daemon unavailable during development).
 - Single worker; the PostgreSQL scaling path is documented, not implemented.
 - The quote/report signature check on the client trusts the configured provider signer; the contract re-checks the

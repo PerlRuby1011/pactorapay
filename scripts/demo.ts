@@ -6,6 +6,8 @@
  */
 import { formatUsd8, proofPayEscrowAbi } from '@proofpay/core';
 import { buildContainer, type Container } from '../src/application/container.ts';
+import { selectAgentModel } from '../src/application/modelSelection.ts';
+import { loadConfig } from '../src/config.ts';
 import { runBypassAttack } from '../src/application/demoAttacks.ts';
 import { actors } from './demo-lib.ts';
 
@@ -22,7 +24,8 @@ function check(scenario: string, ok: boolean, detail: string) {
 async function runAgent(c: Container, id: bigint) {
   const { threadId } = c.runner.start(id);
   // wait for the background drive to finish
-  for (let i = 0; i < 400; i++) {
+  const waitMs = Number(process.env.AGENT_MAX_WALL_MS ?? 600_000) + 10_000;
+  for (let i = 0; i < waitMs / 100; i++) {
     const r = c.runner.currentRun(id);
     if (r && r.thread_id === threadId && !['queued', 'running'].includes(r.status)) return r.status;
     await new Promise((r) => setTimeout(r, 100));
@@ -33,10 +36,12 @@ async function runAgent(c: Container, id: bigint) {
 const printLog = (c: Container, id: bigint) =>
   c.activity.list(id).forEach((e) => console.log(`        · [${e.level}] ${e.message}`));
 
-const c = buildContainer();
+const cfg = loadConfig();
+const choice = await selectAgentModel(cfg);
+const c = buildContainer({ cfg, model: choice.model, modelReason: choice.reason });
 const a = actors(c.cfg, c.client);
 console.log(
-  `agent model: ${c.model.id}${c.model.id === 'rule-based-fallback' ? '  (LABELLED NO-LLM FALLBACK)' : ''}`,
+  `agent model: ${c.model.id} [${c.model.kind === 'llm' ? 'REAL LLM TOOL USE' : 'LABELLED NO-AI FALLBACK'}] — ${choice.reason}`,
 );
 
 for (const s of scenarios) {
@@ -116,6 +121,9 @@ for (const s of scenarios) {
     const id = await a.createFundedInvoice('DEMO-REEFER-GOOD');
     // Fault injection: simulate a crash right after the purchase confirms but before the journal records it.
     const crashing = buildContainer({
+      cfg,
+      model: choice.model,
+      modelReason: choice.reason,
       faults: {
         afterConfirmBeforePersist: (op) => {
           if (op.kind === 'purchase')
@@ -128,7 +136,7 @@ for (const s of scenarios) {
     const st1 = await runAgent(crashing, id);
     const opsAfterCrash = crashing.ops.listByInvoice(id).map((o) => `${o.kind}:${o.status}`);
     crashing.close();
-    const fresh = buildContainer(); // "restarted process"
+    const fresh = buildContainer({ cfg, model: choice.model, modelReason: choice.reason }); // "restarted process"
     const rec = await fresh.runner.recover();
     const st2 = await runAgent(fresh, id);
     const inv = await fresh.reader.invoice(id);

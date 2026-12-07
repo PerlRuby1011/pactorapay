@@ -53,7 +53,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: node scripts/scan-secrets.mjs
+      - run: node scripts/scan-secrets.mjs --history
       - name: vitest (unit + Anvil integration/fault tests)
         run: npm test
         env: { LOG_LEVEL: silent }

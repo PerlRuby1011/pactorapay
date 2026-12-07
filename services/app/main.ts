@@ -15,7 +15,8 @@ import {
 } from '@proofpay/core';
 import { runBypassAttack } from '../../src/application/demoAttacks.ts';
 import { buildContainer, type Container } from '../../src/application/container.ts';
-import { explorerAddr, explorerTx } from '../../src/config.ts';
+import { explorerAddr, explorerTx, loadConfig } from '../../src/config.ts';
+import { selectAgentModel } from '../../src/application/modelSelection.ts';
 import { loadShipments } from '../provider/fixtures.ts';
 
 const json = (v: unknown) =>
@@ -148,6 +149,9 @@ export async function buildAppServer(c: Container = buildContainer()) {
       tokenSymbol: cfg.tokenIsMock ? 'mUSD8 (local mock)' : 'tUSD8',
       agentMode: cfg.agentMode,
       agentModel: c.model.id,
+      agentModelKind: c.model.kind,
+      agentModelLabel: c.model.label,
+      agentModelReason: c.modelReason,
       agent: c.agent.address,
       roles: cfg.roles,
       demoAttacks: cfg.mode === 'local' || process.env.DEMO_ATTACKS === '1',
@@ -370,7 +374,13 @@ export async function buildAppServer(c: Container = buildContainer()) {
 
 if (isMain(import.meta.url)) {
   process.env.PROOFPAY_SERVICE = 'app';
-  const c = buildContainer();
+  const cfg0 = loadConfig();
+  const choice = await selectAgentModel(cfg0);
+  const c = buildContainer({ cfg: cfg0, model: choice.model, modelReason: choice.reason });
+  c.log.info(
+    { model: choice.model.id, kind: choice.model.kind, reason: choice.reason },
+    'agent model selected',
+  );
   const app = await buildAppServer(c);
   await app.listen({ host: process.env.APP_HOST ?? '127.0.0.1', port: c.cfg.appPort });
   const r = await c.runner.recover();
