@@ -1,0 +1,26 @@
+# Real local-model run — qwen3:4b, scenario good (local Anvil, MOCK token), code commit 127b6ca
+# 2026-12-08 ~05:51–05:54 UTC. Verbatim demo output, then the activity log and the agent_runs row.
+# Note: an earlier qwen3:4b attempt on invoice 8 (pre-127b6ca code) was stopped by us after ~1 min, before any decision, to inspect the llama loop first; its agent_runs row remains 'running'.
+
+agent model: openai-compatible:qwen3:4b@127.0.0.1:11434 [REAL LLM TOOL USE] — AGENT_MODE=local-llm (qwen3:4b at http://127.0.0.1:11434/v1)
+
+=== good ===
+        · [info] Local LLM qwen3:4b stopped — Model stopped (length).
+        · [info] Agent finished: Model stopped (length).
+FAIL  good       invoice 9 Funded; supplier +0.00; evidence spent 0.00; run=done
+
+Summary:
+  FAIL good
+real 197.78
+user 5.92
+sys 2.14
+exit 1
+
+--- activity log (app.db, invoice 9, local time CST) ---
+2026-12-07 23:54:55|agent.stop|Local LLM qwen3:4b stopped — Model stopped (length).
+2026-12-07 23:54:55|workflow.done|Agent finished: Model stopped (length).
+
+--- agent_runs ---
+thread_id|status|model|steps|llm_calls|input_tokens|output_tokens|wall_ms
+pp:31337:0xF1df816029534b047000126853e9bd21a966b3d6:8:1796708897217|running|openai-compatible:qwen3:4b@127.0.0.1:11434|0|0|0|0|
+pp:31337:0xF1df816029534b047000126853e9bd21a966b3d6:9:1796709102311|done|openai-compatible:qwen3:4b@127.0.0.1:11434|0|1|1028|512|193426

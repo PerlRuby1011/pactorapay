@@ -54,7 +54,7 @@ export class OpenAICompatibleModel implements AgentModel {
   /**
    * Rebuilds the conversation from stored turns. Only the latest state snapshot is sent in full; older ones are
    * replaced by a short marker. Local servers often run with a small context window (Ollama: 4,096 tokens) and
-   * silently drop the oldest messages when a prompt exceeds it, so repeating every snapshot pushed real history out.
+   * may drop the oldest messages when a prompt exceeds it; repeating every snapshot risked pushing real history out.
    */
   buildMessages(ctx: AgentContext): ChatMessage[] {
     const messages: ChatMessage[] = [

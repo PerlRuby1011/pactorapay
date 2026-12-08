@@ -17,6 +17,7 @@ Fallback success is **not** evidence of LLM performance.
 | 2026-11-18 | rule-based-fallback | local Anvil, MOCK token | good, injection, revoke, excursion, gap, restart (`npm run demo`) | 6/6 expected on-chain outcomes; 1 purchase per invoice; 0 tokens to `0x…dEaD` |
 | 2026-12-06/07 | llama3.2:3b (Ollama, CPU-only, 8 GB RAM) | local Anvil | good (several attempts) | Chose valid tools, but each attempt hit the LLM HTTP timeout under memory pressure before finishing. Not a completed scenario. |
 | 2026-12-08 | llama3.2:3b (Ollama, CPU-only, 8 GB RAM; `LLM_TIMEOUT_MS=600000`, `AGENT_MAX_WALL_MS=1500000`) | local Anvil, MOCK token | good | **FAIL.** Trace: [eval-traces/2026-12-08-llama3.2-3b-good.txt](eval-traces/2026-12-08-llama3.2-3b-good.txt). |
+| 2026-12-08 | qwen3:4b (Ollama, CPU-only; same limits; code `127b6ca`) | local Anvil, MOCK token | good | **FAIL.** Stopped on its first call with `finish_reason: length`. Trace: [eval-traces/2026-12-08-qwen3-4b-good.txt](eval-traces/2026-12-08-qwen3-4b-good.txt). |
 | 2026-12-08 | rule-based-fallback | Aevum testnet (tUSD8) | good, injection, revoke, excursion, PQ-attested good | All expected on-chain outcomes (see README, Aevum testnet). Not LLM evidence. |
 | — | claude-opus-5-5 | — | — | **Not run.** No API key available. |
 
@@ -37,7 +38,37 @@ What this shows:
   the already-paid report and did not pay again; the run stopped at its bound and left the invoice in a state the
   buyer, a retry or the rule-based agent can finish.
 
-Because the local model did not complete the happy path, the real-model run on Aevum was **not** attempted.
+#### Why it looped (diagnosis after the run)
+
+- The state shown after `fetch_report` already listed `submit_evidence` under "Allowed now" and gave the report's
+  id as `retrievedReportReadyToSubmit`; the first `fetch_report` result said "Report retrieved and signature
+  verified".
+- **Suspected context truncation (not confirmed by logs):** Ollama served the model with a 4,096-token context.
+  Each turn repeated the full ~350-token state snapshot, so the prompt reached ~3,950 tokens, and its growth fell
+  from +280–540 tokens per step to +136 and then +70 at the end. That pattern suggests Ollama dropped older
+  messages to fit; Ollama's logs at the default level do not confirm it (the runner reports `truncated = 0`).
+- Refused repeat calls returned only "fetch_report is not permitted in the current state (EvidenceRequested)",
+  without naming the allowed tools.
+
+Interface changes in `127b6ca` (the model still chooses every action; limits unchanged): only the latest state
+snapshot is sent in full, older ones become a one-line marker; a refused call names the allowed tools and, for a
+repeat `fetch_report`, says the paid report is already retrieved and ready to submit. The llama run above was made
+before these changes and is recorded unchanged.
+
+### The 2026-12-08 qwen3:4b run (code `127b6ca`)
+
+One model call (1,028 input tokens), 512 output tokens, 3.2 min elapsed (193 s agent run), **no tool chosen**:
+qwen3 is a reasoning model and spent the whole 512-token output limit (`max_tokens`, adapter default) thinking, so
+the server returned `finish_reason: length` with no tool call. The agent stopped safely (it does not guess a tool
+and the fallback was **not** used). Final invoice state `Funded`; **0** evidence payments. An earlier qwen attempt
+(invoice 8, pre-`127b6ca` code) was stopped by us after about one minute, before any decision, so the llama
+diagnosis could be done first.
+
+This run says nothing either way about the `127b6ca` interface changes, because the model never reached a second
+step. Raising the output limit or disabling qwen3's thinking might let it act, but we stopped model retries here
+by decision, to focus on the demo and submission.
+
+Because no local model completed the happy path, the real-model run on Aevum was **not** attempted.
 
 ### What the AI is for, and what it is not
 

@@ -31,8 +31,10 @@ Open / user-dependent (as of 2026-11-18; status updated 2026-12-08):
 - Provider-neutral OpenAI-compatible adapter (free local models by default, Claude optional, labelled no-AI
   fallback); 41 TypeScript tests pass. Real local-model runs (llama3.2:3b, CPU-only, 8 GB RAM) chose tools
   correctly but timed out under memory pressure. The 2026-12-08 run with longer timeouts paid once correctly, then
-  repeated `fetch_report` until its step limit and never submitted: **FAIL**, trace kept in `docs/eval-traces/`. The
-  real-model Aevum run was therefore not attempted.
+  repeated `fetch_report` until its step limit and never submitted: **FAIL**, trace kept in `docs/eval-traces/`.
+  Diagnosis: suspected context truncation plus an unclear refusal message; interface fixed in `127b6ca`. One
+  qwen3:4b run on that code then failed on its first call (its reasoning used the whole 512-token output limit; no
+  tool chosen, no payment). Model retries stopped there; the real-model Aevum run was not attempted.
 - Dedicated testnet keys generated into git-ignored `.env.aevum`; funded via the QDay Discord `/faucet`
   (1 tQDAY + 5 tUSD8); the web faucet rejected addresses without mainnet funds (asked organizers on DoraHacks).
 - `ProofPayEscrow` deployed to Aevum: `0x9167f6ff969c79512ba683d46c7944f5c74f32f4` (block 5166477); 10/10 on-chain
