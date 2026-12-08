@@ -4,7 +4,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 import { SqliteSaver } from '@langchain/langgraph-checkpoint-sqlite';
 import { proofPayReader } from '@proofpay/core';
 import { DATA_DIR, loadConfig, type Config } from '../config.ts';
-import { openDb } from '../adapters/db/sqlite.ts';
+import { bindScope, openDb } from '../adapters/db/sqlite.ts';
 import {
   SqliteActivityLog,
   SqliteEvidenceRepository,
@@ -41,6 +41,7 @@ export function buildContainer(
     pollingInterval: cfg.mode === 'local' ? 250 : 2_000,
   }) as PublicClient;
   const db = openDb(join(dataDir, 'app.db'));
+  bindScope(db, `${cfg.chainId}:${cfg.escrow}`);
   const ops = new SqliteOperationRepository(db);
   const evidence = new SqliteEvidenceRepository(db);
   const activity = new SqliteActivityLog(db);

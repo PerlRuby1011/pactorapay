@@ -32,7 +32,10 @@
     "aevum:e2e": "tsx --env-file=.env.aevum scripts/aevum-e2e.ts",
     "aevum:balances": "tsx --env-file=.env.aevum scripts/aevum-balances.ts",
     "aevum:recycle": "tsx --env-file=.env.aevum scripts/aevum-recycle.ts",
-    "aevum:gas": "tsx --env-file=.env.aevum scripts/aevum-distribute-gas.ts"
+    "aevum:gas": "tsx --env-file=.env.aevum scripts/aevum-distribute-gas.ts",
+    "aevum:verify": "tsx scripts/verify-deployment.ts",
+    "aevum:provider": "PROOFPAY_SERVICE=provider tsx --env-file=.env.aevum services/provider/main.ts",
+    "aevum:app": "PROOFPAY_SERVICE=app tsx --env-file=.env.aevum services/app/main.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.4.0",

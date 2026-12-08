@@ -6,7 +6,7 @@ import { createPublicClient, http, getAddress, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { z } from 'zod';
 import { DATA_DIR, loadConfig, type Config } from '../../src/config.ts';
-import { openDb } from '../../src/adapters/db/sqlite.ts';
+import { bindScope, openDb } from '../../src/adapters/db/sqlite.ts';
 import { chainFor } from '../../src/adapters/chain/chains.ts';
 import { logger } from '../../src/logger.ts';
 import { DemoProvider, ProviderError } from './provider.ts';
@@ -22,6 +22,7 @@ export async function buildProviderServer(opts: { cfg?: Config; dataDir?: string
     transport: http(cfg.rpcUrl, { timeout: 15_000, retryCount: 2 }),
   });
   const db = openDb(join(opts.dataDir ?? DATA_DIR, 'provider.db'), { appSchema: false });
+  bindScope(db, `${cfg.chainId}:${cfg.escrow}`);
   const provider = new DemoProvider({
     db,
     client,

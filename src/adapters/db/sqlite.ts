@@ -122,6 +122,20 @@ export function migrate(db: DB) {
   }
 }
 
+/**
+ * Binds a database to one chain + contract. A journal must never mix chains: invoice IDs restart per deployment.
+ * Throws if the database already belongs to a different scope.
+ */
+export function bindScope(db: DB, scope: string) {
+  db.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+  const row = db.prepare("SELECT v FROM meta WHERE k = 'scope'").get() as { v: string } | undefined;
+  if (row && row.v.toLowerCase() !== scope.toLowerCase())
+    throw new Error(
+      `database belongs to ${row.v}, not ${scope}; use a separate PROOFPAY_DATA_DIR per chain/deployment`,
+    );
+  if (!row) db.prepare("INSERT INTO meta (k, v) VALUES ('scope', ?)").run(scope);
+}
+
 export const currentSchemaVersion = () => MIGRATIONS.at(-1)!.version;
 
 /** SQLite-safe online backup (uses the backup API, consistent under WAL). */

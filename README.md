@@ -7,8 +7,8 @@ Entry for the Aevum Builder Challenge #1 (QDay Aevum testnet, tUSD8). One shipme
 evidence service, one AI agent, one invoice workflow.
 
 > **Status (2026-11-18):** the complete flow runs locally on Anvil with a MOCK token, and every test listed below passes.
-> **Aevum testnet deployment has not been performed yet:** it is pending explicit approval and funded testnet wallets.
-> No deployed addresses or transaction hashes are claimed below until they exist in `deployments/`.
+> **Aevum testnet:** `ProofPayEscrow` is deployed (see the Aevum table below; record in `deployments/aevum-testnet.json`).
+> Testnet scenario runs are pending; no scenario transactions are claimed until they exist in `deployments/aevum-runs.jsonl`.
 
 ## The problem in one paragraph
 
@@ -133,8 +133,8 @@ decimals, symbol `tUSD8`, and is an upgradeable proxy; Shanghai opcodes supporte
 
 | Item | Value |
 |------|-------|
-| ProofPayEscrow | _not yet deployed (pending approval)_ |
-| Deploy tx | _pending_ |
+| ProofPayEscrow | [`0x9167f6ff969c79512ba683d46c7944f5c74f32f4`](https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4) (deployed 2026-12-08, block 5166477) |
+| Deploy tx | [`0x848c578d…`](https://explorer-test.qday.info/tx/0x848c578de35dda3f854b9a281f4b5e6ed047a55d775f710ce70704ace7980f59) · gas used 3519907 · verified with `npm run aevum:verify` |
 | Scenario tx links | _pending_ |
 
 Testnet funding (checked 2026-12-07): the faucet gives 5 tQDAY per wallet-connected claim and **1 tUSD8 per day**,

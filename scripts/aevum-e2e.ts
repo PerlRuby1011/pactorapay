@@ -13,7 +13,8 @@ import { parseAbi, type Hex } from 'viem';
 import { formatUsd8, proofPayEscrowAbi } from '@proofpay/core';
 import { buildContainer } from '../src/application/container.ts';
 import { runBypassAttack } from '../src/application/demoAttacks.ts';
-import { ROOT } from '../src/config.ts';
+import { ROOT, loadConfig } from '../src/config.ts';
+import { selectAgentModel } from '../src/application/modelSelection.ts';
 import { actors } from './demo-lib.ts';
 
 const scenario = process.argv[2] ?? 'good';
@@ -28,7 +29,8 @@ const budget = BigInt(process.env.E2E_BUDGET_UNITS ?? 300_000); // 0.30 tUSD8
 const perCap = BigInt(process.env.E2E_PER_PURCHASE_CAP_UNITS ?? 100_000); // 0.10
 const totalCap = BigInt(process.env.E2E_TOTAL_CAP_UNITS ?? 300_000); // 0.30
 
-const c = buildContainer();
+const choice = await selectAgentModel(loadConfig());
+const c = buildContainer({ model: choice.model, modelReason: choice.reason });
 if (c.cfg.mode !== 'aevum' || c.cfg.chainId !== 44005)
   throw new Error('set PROOFPAY_MODE=aevum (chain 44005)');
 const keys = {
@@ -44,7 +46,7 @@ console.log(`Aevum E2E plan — scenario ${scenario}`);
 console.log(`  escrow ${c.cfg.escrow}  token ${c.cfg.token}`);
 console.log(`  buyer ${a.buyer.account.address}: ${formatUsd8(await bal(a.buyer.account.address))} tUSD8`);
 console.log(`  will lock principal ${formatUsd8(principal)} + evidence budget ${formatUsd8(budget)} tUSD8`);
-console.log(`  agent ${c.agent.address} (model ${c.model.id})`);
+console.log(`  agent ${c.agent.address} (model ${c.model.id} — ${c.modelReason})`);
 // Funding preflight (read-only): refuse to start a run that cannot finish.
 const gasOf = (addr: `0x${string}`) => c.client.getBalance({ address: addr });
 const problems: string[] = [];

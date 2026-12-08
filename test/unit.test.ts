@@ -13,7 +13,7 @@ import {
 import { previewClassification, situation, type SituationInput } from '../src/domain/rules.ts';
 import { ToolInputSchemas, sanitizeUntrusted } from '../src/application/agentTools.ts';
 import { RuleBasedModel } from '../src/adapters/model/ruleBased.ts';
-import { openDb, backupDb, currentSchemaVersion } from '../src/adapters/db/sqlite.ts';
+import { openDb, backupDb, bindScope, currentSchemaVersion } from '../src/adapters/db/sqlite.ts';
 import { SqliteLeases, SqliteOperationRepository } from '../src/adapters/db/repositories.ts';
 import { ROOT } from '../src/config.ts';
 
@@ -258,6 +258,13 @@ describe('SQLite storage', () => {
     expect(leases.acquire('invoice:1', 'w2', 60_000)).toBe(true);
     expect(leases.acquire('invoice:2', 'w3', -1)).toBe(true); // already expired lease
     expect(leases.acquire('invoice:2', 'w4', 60_000)).toBe(true); // can be taken over
+  });
+
+  it('a database is bound to one chain + contract and refuses another (no mixed journals)', () => {
+    const db = openDb(':memory:');
+    bindScope(db, '31337:0xAbc');
+    expect(() => bindScope(db, '31337:0xabc')).not.toThrow(); // case-insensitive address
+    expect(() => bindScope(db, '44005:0xAbc')).toThrow(/belongs to/);
   });
 
   it('online backup and restore preserve the journal', async () => {
