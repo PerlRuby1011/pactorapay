@@ -33,3 +33,16 @@ In the UI (Aevum mode) connect MetaMask with the **testnet-only** buyer and revi
 Backup if the live testnet is slow: show the recorded transactions in the README table and the local run
 (`AGENT_MODE=rule npm run local:up -- --reset` + `AGENT_MODE=rule npm run demo`), and say which is which.
 Say on camera that the agent shown is the labelled rule-based fallback, not an AI model.
+
+## Showing the real AI model (qwen3:4b)
+
+A free local qwen3:4b model completed ProofPay’s workflow in four model calls, with one evidence purchase and no rule-based fallback — but it took **11.3 minutes on this Mac** (about 2.5–3 min per call). Do not show it as if live. Use a
+clearly labelled **accelerated** clip with elapsed time on screen, e.g. caption "qwen3:4b, local, CPU — sped up ×20,
+real elapsed time shown" and keep a clock or the activity timestamps visible. Then cut back to the rule-based agent
+for the live-speed parts and say which agent is on screen.
+
+```bash
+AGENT_MODE=local-llm LLM_MODEL=qwen3:4b LLM_MAX_TOKENS=2048 LLM_REASONING_EFFORT=none LLM_TIMEOUT_MS=600000 \
+  AGENT_MAX_WALL_MS=1500000 npm run local:up -- --reset
+```
+

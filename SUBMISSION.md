@@ -73,9 +73,10 @@ Diagrams: [README](README.md#architecture), [docs/ARCHITECTURE.md](docs/ARCHITEC
 - The DEMO provider is operated by us; a signed report attests to conditions on behalf of its signer, it does not prove the physical shipment.
 - Testnet scenarios 1–5 used the labelled rule-based agent. A real local model (llama3.2:3b, CPU) chose the right
   tools and paid once correctly, but then repeated `fetch_report` until its step limit and never submitted: the run
-  failed safely (one purchase, no repayment). After interface and client fixes, qwen3:4b (local, CPU, free)
-  completed the happy path once on a local chain: 4 model calls, 11.3 min, supplier paid, one evidence payment. This
-  validates the revised configuration in one run, not reliability. All traces, failures included, are in
+  failed safely (one purchase, no repayment). After interface and client fixes: **A free local qwen3:4b model completed ProofPay’s workflow in four model calls, with one evidence purchase and no rule-based fallback** (local
+  chain, 11.3 minutes on this Mac). It also completed the injection scenario (no unauthorized payment; the contract
+  separately reverted a harness redirect) and the excursion scenario (contract routed authentic adverse evidence to
+  human review, no automatic payment), one run each. This validates the revised configuration, not reliability. All traces, failures included, are in
   docs/eval-traces/.
 - Post-quantum coverage is evidence integrity only; wallets and on-chain checks remain ECDSA. No external audit.
 

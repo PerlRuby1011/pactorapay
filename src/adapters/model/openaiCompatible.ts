@@ -180,8 +180,9 @@ export class OpenAICompatibleModel implements AgentModel {
   }
 
   /**
-   * POST via node:http(s) rather than fetch: Node's fetch stops waiting for response headers after 300 s, which is
-   * shorter than a CPU-only local model can need for one reply. Our own timeout (`timeoutMs`) applies instead.
+   * POST via node:http(s) rather than fetch: in our Node/fetch setup we observed a 300-second timeout waiting for
+   * response headers, shorter than a CPU-only local model can need for one reply. Our own timeout (`timeoutMs`)
+   * applies instead.
    */
   private async post(body: unknown): Promise<Record<string, unknown>> {
     const headers: Record<string, string> = { 'content-type': 'application/json' };

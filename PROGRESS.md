@@ -34,9 +34,10 @@ Open / user-dependent (as of 2026-11-18; status updated 2026-12-08):
   repeated `fetch_report` until its step limit and never submitted: **FAIL**, trace kept in `docs/eval-traces/`.
   Diagnosis: suspected context truncation plus an unclear refusal message; interface fixed in `127b6ca`. One
   qwen3:4b run on that code then failed on its first call (its reasoning used the whole 512-token output limit; no
-  tool chosen, no payment). With a 2,048-token output limit qwen3:4b then hit Node's fixed 300 s fetch timeout (fixed:
+  tool chosen, no payment). With a 2,048-token output limit qwen3:4b then hit a 300-second timeout observed in our Node/fetch setup (fixed:
   `node:http` client, `34dc6b1`), and on the next run **passed** the happy path locally: 4 model calls, 11.3 min,
-  invoice Released, 1 evidence payment. Traces in `docs/eval-traces/`.
+  invoice Released, 1 evidence payment. It then passed the injection (no unauthorized payment) and excursion (routed to
+  human review, no automatic payment) scenarios locally, one run each. Traces in `docs/eval-traces/`.
 - Dedicated testnet keys generated into git-ignored `.env.aevum`; funded via the QDay Discord `/faucet`
   (1 tQDAY + 5 tUSD8); the web faucet rejected addresses without mainnet funds (asked organizers on DoraHacks).
 - `ProofPayEscrow` deployed to Aevum: `0x9167f6ff969c79512ba683d46c7944f5c74f32f4` (block 5166477); 10/10 on-chain

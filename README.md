@@ -214,7 +214,7 @@ endpoints are documented ([docs/ROADMAP.md](docs/ROADMAP.md)).
 ## Known limitations
 
 - Aevum: deployed, source-verified, scenarios 1–5 run (see Aevum testnet). Those runs used the **labelled rule-based agent**; a complete real-model run on Aevum is still pending. Measured on Aevum: agent part of the happy path ≈ 30 s with 2 confirmations; agent gas ≈ 0.0004 tQDAY.
-- The optional Claude adapter is implemented but has not been run (no API key). Free local models: llama3.2:3b did not finish the workflow (failed safely at its step limit); qwen3:4b completed the happy path once locally (`LLM_MODEL=qwen3:4b LLM_MAX_TOKENS=2048 LLM_REASONING_EFFORT=none`, ~11 min on CPU). One run is not a reliability claim; see [docs/AGENT_EVAL.md](docs/AGENT_EVAL.md).
+- The optional Claude adapter is implemented but has not been run (no API key). Free local models: llama3.2:3b did not finish the workflow (failed safely at its step limit); qwen3:4b completed the happy path (4 model calls, one evidence purchase, no fallback; 11.3 minutes on this Mac), injection and excursion scenarios once each locally (`LLM_MODEL=qwen3:4b LLM_MAX_TOKENS=2048 LLM_REASONING_EFFORT=none`). One run is not a reliability claim; see [docs/AGENT_EVAL.md](docs/AGENT_EVAL.md).
 - Local models on CPU-only machines are slow (measured ~7 s per decision warm, much slower under memory pressure).
 - **Docker is unverified:** the `docker compose` files are written but have not been run. The tested setup is the native one above (clean-clone check 2026-12-08).
 - Single worker; the PostgreSQL scaling path is documented, not implemented.

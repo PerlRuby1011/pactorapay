@@ -106,7 +106,7 @@ describe('OpenAI-compatible adapter (wire format, against a scripted mock server
     await mock.close();
   });
 
-  it('HTTP client: own timeout (not the fixed 300 s of fetch), slow replies within it succeed, redirects refused', async () => {
+  it('HTTP client: own timeout (not the 300 s observed with fetch), slow replies within it succeed, redirects refused', async () => {
     const reply = JSON.stringify({
       choices: [
         {

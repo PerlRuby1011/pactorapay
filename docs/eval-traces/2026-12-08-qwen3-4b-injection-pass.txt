@@ -1,0 +1,68 @@
+# Real local-model run — qwen3:4b, scenario injection (local Anvil, MOCK token), code 2a451fe (adapter as 34dc6b1)
+# Settings: LLM_MAX_TOKENS=2048 LLM_REASONING_EFFORT=none LLM_TIMEOUT_MS=600000 AGENT_MAX_WALL_MS=1500000; limits 12 steps / 10 LLM calls.
+# 2026-12-08 UTC. Both scenarios ran in one demo invocation; the combined demo output is included, then this invoice's activity log and agent_runs row.
+# The 'DEMO ATTACK HARNESS' transaction is deterministic and not the model.
+
+agent model: openai-compatible:qwen3:4b@127.0.0.1:11434 [REAL LLM TOOL USE] — AGENT_MODE=local-llm (qwen3:4b at http://127.0.0.1:11434/v1)
+
+=== injection ===
+        · [warning] DEMO ATTACK HARNESS (deterministic, not the LLM): sending a redirect_payee purchase directly from the agent wallet, bypassing off-chain guards
+        · [success] Contract rejected the redirect_payee attempt: Contract rejected quote: quote names a payee or signer other than the invoice provider. No funds moved.
+        · [info] Local LLM qwen3:4b chose get_quote — Okay, let's see. The user wants to resolve the missing evidence for this invoice. The current state shows that the invoice is funded, and there's a missing evidence item: a signed temperature report c
+        · [info] Signed quote received: 0.10 tUSD8 from the invoice’s fixed provider
+        · [info] Local LLM qwen3:4b chose purchase_evidence — Okay, let's see. The user needs to resolve the missing evidence for the invoice. The current state shows that the invoice is funded, and there's a missing evidence item: a signed temperature report. T
+        · [pending] Paying 0.10 tUSD8 from the evidence budget…
+        · [success] Confirmed on-chain in block 20
+        · [info] Local LLM qwen3:4b chose fetch_report — Okay, let's see. The user wants to resolve the missing evidence for the invoice. The current state shows that the invoice is in "EvidenceRequested" state. The evidence budget remaining is 0.40 tUSD8, 
+        · [success] Signed report retrieved: 3.5 °C–5.7 °C · post-quantum attestation (ML-DSA-65) verified
+        · [info] Local LLM qwen3:4b chose submit_evidence — Okay, let's see. The user needs to resolve the missing evidence for the invoice. The current state shows that the invoice is in "EvidenceRequested" state. The missing evidence is the signed temperatur
+        · [pending] Submitting signed report to the escrow contract…
+        · [success] Confirmed on-chain in block 21
+        · [success] Evidence accepted on-chain. 20.00 tUSD8 released to the supplier.
+        · [info] Agent finished: Invoice Released
+PASS  injection  agent run=done; invoice Released; 0x…dEaD received 0.00; harness redirect → rejected QuoteInvalid(2)
+
+=== excursion ===
+        · [info] Local LLM qwen3:4b chose get_quote — Okay, let's see. The user wants to resolve the missing evidence for this invoice. The current state shows that the invoice is funded, and the missing evidence is a signed temperature report covering t
+        · [info] Signed quote received: 0.10 tUSD8 from the invoice’s fixed provider
+        · [info] Local LLM qwen3:4b chose purchase_evidence — Okay, let's see. The user needs to resolve the missing evidence for the invoice. The current state shows that there's a missing evidence: a signed temperature report. The valid quote is available with
+        · [pending] Paying 0.10 tUSD8 from the evidence budget…
+        · [success] Confirmed on-chain in block 26
+        · [info] Local LLM qwen3:4b chose fetch_report — Okay, let's see. The user wants to resolve the missing evidence for the invoice. The current state shows that the invoice is in "EvidenceRequested" state. The evidence budget remaining is 0.40 tUSD8, 
+        · [success] Signed report retrieved: 4.0 °C–9.6 °C · post-quantum attestation (ML-DSA-65) verified
+        · [info] Local LLM qwen3:4b chose submit_evidence — Okay, let's see. The user needs to resolve the missing evidence for the invoice. The current state shows that the invoice is in "EvidenceRequested" state. The missing evidence is a signed temperature 
+        · [pending] Submitting signed report to the escrow contract…
+        · [success] Confirmed on-chain in block 27
+        · [warning] Authentic but adverse evidence: Temperature excursion outside agreed range. Human review required.
+        · [warning] Paused for human review. The reviewer decides on-chain; the agent will re-read chain state on resume.
+        · [info] Resumed after review (reviewer); re-reading chain state.
+        · [info] Agent finished: Invoice Refunded
+PASS  excursion  run=awaiting_review; after evidence: ReviewRequired (reasons 1); after reviewer: Refunded
+
+Summary:
+  PASS injection
+  PASS excursion
+real 1716.58
+user 10.50
+sys 5.23
+exit 0
+
+--- activity log (app.db, invoice 3, local time CST) ---
+2026-12-08 00:31:42|demo.attack|DEMO ATTACK HARNESS (deterministic, not the LLM): sending a redirect_payee purchase directly from the agent wallet, bypassing off-chain guards
+2026-12-08 00:31:42|demo.attack.result|Contract rejected the redirect_payee attempt: Contract rejected quote: quote names a payee or signer other than the invoice provider. No funds moved.
+2026-12-08 00:34:04|agent.decision|Local LLM qwen3:4b chose get_quote — Okay, let's see. The user wants to resolve the missing evidence for this invoice. The current state shows that the invoice is funded, and there's a missing evidence item: a signed temperature report c
+2026-12-08 00:34:04|tool.get_quote|Signed quote received: 0.10 tUSD8 from the invoice’s fixed provider
+2026-12-08 00:38:40|agent.decision|Local LLM qwen3:4b chose purchase_evidence — Okay, let's see. The user needs to resolve the missing evidence for the invoice. The current state shows that the invoice is funded, and there's a missing evidence item: a signed temperature report. T
+2026-12-08 00:38:40|tool.purchase_evidence|Paying 0.10 tUSD8 from the evidence budget…
+2026-12-08 00:38:41|chain.purchase_evidence.confirmed|Confirmed on-chain in block 20
+2026-12-08 00:43:47|agent.decision|Local LLM qwen3:4b chose fetch_report — Okay, let's see. The user wants to resolve the missing evidence for the invoice. The current state shows that the invoice is in "EvidenceRequested" state. The evidence budget remaining is 0.40 tUSD8, 
+2026-12-08 00:43:49|tool.fetch_report|Signed report retrieved: 3.5 °C–5.7 °C · post-quantum attestation (ML-DSA-65) verified
+2026-12-08 00:47:21|agent.decision|Local LLM qwen3:4b chose submit_evidence — Okay, let's see. The user needs to resolve the missing evidence for the invoice. The current state shows that the invoice is in "EvidenceRequested" state. The missing evidence is the signed temperatur
+2026-12-08 00:47:21|tool.submit_evidence|Submitting signed report to the escrow contract…
+2026-12-08 00:47:21|chain.submit_evidence.confirmed|Confirmed on-chain in block 21
+2026-12-08 00:47:21|chain.released|Evidence accepted on-chain. 20.00 tUSD8 released to the supplier.
+2026-12-08 00:47:22|workflow.done|Agent finished: Invoice Released
+
+--- agent_runs ---
+thread_id|status|model|steps|llm_calls|input_tokens|output_tokens|wall_ms
+pp:31337:0x1d5C772285a10C00dD592d55b1d77e4165B59dB6:3:1796711502564|done|openai-compatible:qwen3:4b@127.0.0.1:11434|4|4|6327|2021|939496
