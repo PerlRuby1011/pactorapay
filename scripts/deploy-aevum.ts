@@ -8,7 +8,16 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createPublicClient, createWalletClient, getAddress, http, parseAbi, type Hex } from 'viem';
+import {
+  createPublicClient,
+  createWalletClient,
+  encodeDeployData,
+  formatEther,
+  getAddress,
+  http,
+  parseAbi,
+  type Hex,
+} from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { proofPayEscrowAbi } from '@proofpay/core';
 import { proofPayEscrowBytecode } from '../packages/proofpay-core/src/bytecode.ts';
@@ -38,9 +47,19 @@ const [decimals, symbol] = await Promise.all([
 ]);
 if (decimals !== 6) throw new Error(`refusing: token decimals ${decimals} != 6`);
 const balance = await pub.getBalance({ address: deployer.address });
+// Simulate the exact deployment (bytecode + constructor args) on Aevum before anything is sent.
+const deployData = encodeDeployData({
+  abi: proofPayEscrowAbi,
+  bytecode: proofPayEscrowBytecode,
+  args: [TOKEN, pauser],
+});
+let gasError: string | null = null;
 const gas = await pub
-  .estimateGas({ account: deployer.address, data: proofPayEscrowBytecode, value: 0n })
-  .catch(() => null);
+  .estimateGas({ account: deployer.address, data: deployData, value: 0n })
+  .catch((e: Error) => {
+    gasError = e.message.split('\n')[0]!.slice(0, 200);
+    return null;
+  });
 const gasPrice = await pub.getGasPrice();
 
 console.log('ProofPay Aevum deployment plan');
@@ -48,7 +67,12 @@ console.log(`  chain           44005 (verified via eth_chainId)`);
 console.log(`  token           ${TOKEN} (${symbol}, ${decimals} decimals, has code)`);
 console.log(`  deployer        ${deployer.address}  balance ${balance} wei tQDAY`);
 console.log(`  pauser          ${pauser} (can pause new activity only; no fund access)`);
-console.log(`  est. gas        ${gas ?? 'estimate failed'}  @ ${gasPrice} wei`);
+console.log(
+  gas
+    ? `  est. gas        ${gas} @ ${gasPrice} wei ≈ ${formatEther(gas * gasPrice)} tQDAY (simulation succeeded)`
+    : `  est. gas        simulation FAILED: ${gasError}`,
+);
+if (!gas) process.exit(1);
 
 if (!process.argv.includes('--confirm')) {
   console.log('\nDry run only. Re-run with --confirm after approval to deploy.');
