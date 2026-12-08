@@ -69,6 +69,16 @@ Diagrams: [README](README.md#architecture), [docs/ARCHITECTURE.md](docs/ARCHITEC
   credential-free request logs.
 - Slither: no high findings (triaged in docs/SECURITY.md). gitleaks + full-history secret scan in CI.
 
+## Ready for QDay's agent-payment features
+QDay lists an x402 facilitator, a stablecoin paymaster and AA smart wallets as live on Aevum testnet, but their
+endpoints and contract addresses are not yet published ("will be published in the QDay docs"). ProofPay is built to
+adopt them once they are: every on-chain payment goes through one `PaymentGateway` interface and evidence retrieval
+through one provider adapter, so an x402 purchase, paymaster-sponsored gas (the agent paying fees in stablecoin
+instead of tQDAY) and a smart-wallet / session-key agent can be added as adapters **without changing the contract's
+payment rules**. These adapters are not built or tested yet. We also found, read-only, that a bundler, EntryPoint v0.7 and ZeroDev Kernel v3.1
+contracts already respond on Aevum testnet (undocumented), so the smart-wallet path looks feasible. ProofPay's ML-DSA-65
+evidence attestations follow QDay's stated path towards hybrid ECDSA + ML-DSA-65 signing.
+
 ## Honest limits
 
 - Agent grants are ProofPay's own contract mechanism, not QDay-native session keys (no testnet AA endpoints were
