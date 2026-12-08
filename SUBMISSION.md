@@ -9,7 +9,7 @@ _Draft for the DoraHacks "Submit Build" form._
 | Track / tags | AI · Stablecoin · Payments · Post-Quantum |
 | Team | Solo |
 | GitHub | https://github.com/PerlRuby1011/proofpay |
-| Demo video | https://github.com/PerlRuby1011/proofpay/releases/download/demo-video-v1/proofpay_demo.mp4 (3:50; scene notes: https://github.com/PerlRuby1011/proofpay/releases/tag/demo-video-v1) |
+| Demo video | https://youtu.be/SZlDhweQRQU (3:50; download and scene notes: https://github.com/PerlRuby1011/proofpay/releases/tag/demo-video-v1) |
 | Network | QDay Aevum testnet (chain 44005), settlement in tUSD8 |
 | Contract | [`ProofPayEscrow` 0x9167f6ff969c79512ba683d46c7944f5c74f32f4](https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4) — source verified on the Aevum explorer |
 

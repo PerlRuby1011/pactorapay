@@ -1,8 +1,8 @@
 # DoraHacks "Submit BUIDL" — paste-ready text
 
 _Copy each block into the matching form field. Every claim below is backed by [SUBMISSION.md](../SUBMISSION.md),
-the README's Aevum table, `deployments/aevum-runs.jsonl` and `docs/eval-traces/`. The video is published as a
-GitHub release asset. Not submitted yet._
+the README's Aevum table, `deployments/aevum-runs.jsonl` and `docs/eval-traces/`. The video is public on YouTube,
+with a backup download on the GitHub release. Not submitted yet._
 
 ---
 
@@ -32,7 +32,7 @@ Challenge tracks it fits: **Invoice Payments** (main), **Native AI Assistants**,
 | Field | Value |
 |-------|-------|
 | GitHub | https://github.com/PerlRuby1011/proofpay |
-| Demo video | https://github.com/PerlRuby1011/proofpay/releases/download/demo-video-v1/proofpay_demo.mp4 (scene notes: https://github.com/PerlRuby1011/proofpay/releases/tag/demo-video-v1) |
+| Demo video | https://youtu.be/SZlDhweQRQU (backup download and scene notes: https://github.com/PerlRuby1011/proofpay/releases/tag/demo-video-v1) |
 | Contract (Aevum testnet, chain 44005) | https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4 |
 
 ## Description (markdown field)
@@ -120,6 +120,6 @@ MIT licensed. Solo build.
 ## Before pressing Submit
 
 - [x] Video recorded and uploaded (GitHub release `demo-video-v1`); URL pasted above and in SUBMISSION.md
-- [ ] Optional: if you also upload it to YouTube, swap that link in above (some forms prefer a streaming link)
+- [x] Also on YouTube (public): https://youtu.be/SZlDhweQRQU
 - [ ] Final commit's CI is green
 - [ ] Team/contact fields filled in by you (not prefilled here)
