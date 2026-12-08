@@ -40,6 +40,21 @@ ourselves, with method and date), and **unknown**. Re-verify before submission.
 **Consequences:** contracts compile with `evm_version = "shanghai"`; no transient-storage
 `ReentrancyGuardTransient`, no `mcopy`. The re-verification script is `scripts/verify-platform.mjs`.
 
+## Account abstraction on Aevum testnet (checked read-only 2026-12-08)
+
+| Item | Finding |
+|------|---------|
+| Bundler | `https://bundler.qday.info` answers ERC-4337 JSON-RPC for **chain 44005**; `eth_supportedEntryPoints` → `0x0000000071727De22E5E9d8BAf0edAc6f37da032` (EntryPoint **v0.7**). Not listed in the wiki or starter kit; error format differs from Pimlico Alto (`pimlico_*` methods not found). |
+| EntryPoint v0.7 | Deployed (16,035 bytes). v0.6 and v0.8 canonical addresses: no code. |
+| ZeroDev Kernel v3.1 | Implementation `0xBAC849bB…4b4D`, factory `0xaac5D424…E419` and ECDSA validator `0x845ADb2C…cE57` deployed at their canonical addresses; Kernel meta-factory and v3.0 factory not deployed. |
+| Other smart accounts | SimpleAccountFactory v0.7 and Safe4337Module v0.3 canonical addresses: no code. |
+| Session-key module, paymaster, x402 facilitator | No addresses or endpoints published (wiki, starter kit V2). Not probed further. |
+| Starter kit (Starter Guide V2, Google Drive PDF linked from qday.io/builder-challenge) | Network values, faucet, tUSD8 address, GitHub org `qday-io`, judging criteria, pre-submit checklist. Recommends ERC-4337 toolkits (Biconomy, ZeroDev, Safe) for smart accounts / session keys and ERC-8004 for Confirmation of Payee, but gives **no Aevum-specific AA, session-key or x402 endpoints**. Support: Discord (team available ~6 h/day) and a Telegram channel. |
+
+ProofPay therefore keeps its own contract-enforced agent grant (scope, caps, expiry, revocation). A native Kernel
+smart-account adapter is feasible in principle (bundler + EntryPoint v0.7 + Kernel v3.1 + ECDSA validator exist) and is
+listed in the roadmap; it was not built or tested.
+
 ## Unknown / not yet verified
 
 - ECDSA `ecrecover` precompile behavior on this stack (expected standard; verified only by the Aevum smoke test once deployed).
