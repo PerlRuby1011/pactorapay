@@ -18,15 +18,15 @@ const FILE = join(ROOT, '.env.aevum');
 const ROLES: [string, string, string, string][] = [
   ['deployer', 'DEPLOYER_PRIVATE_KEY', 'DEPLOYER_ADDRESS', 'tQDAY (deploy gas)'],
   ['agent', 'AGENT_PRIVATE_KEY', 'AGENT_ADDRESS', 'tQDAY (purchase/submit gas)'],
-  ['buyer', 'BUYER_PRIVATE_KEY', 'BUYER_ADDRESS', 'tQDAY + tUSD8 (~21 per scenario)'],
+  ['buyer', 'BUYER_PRIVATE_KEY', 'BUYER_ADDRESS', 'tQDAY + tUSD8 (0.90 per scenario)'],
   ['reviewer', 'REVIEWER_PRIVATE_KEY', 'REVIEWER_ADDRESS', 'tQDAY (review gas)'],
   ['providerSigner', 'PROVIDER_SIGNER_PRIVATE_KEY', 'PROVIDER_SIGNER_ADDRESS', 'nothing (signs off-chain)'],
-  ['supplier', 'SUPPLIER_PRIVATE_KEY', 'SUPPLIER_ADDRESS', 'nothing (receives principal)'],
+  ['supplier', 'SUPPLIER_PRIVATE_KEY', 'SUPPLIER_ADDRESS', 'tiny tQDAY only to recycle tUSD8'],
   [
     'providerPayment',
     'PROVIDER_PAYMENT_PRIVATE_KEY',
     'PROVIDER_PAYMENT_ADDRESS',
-    'nothing (receives evidence fees)',
+    'tiny tQDAY only to recycle tUSD8',
   ],
 ];
 

@@ -257,10 +257,11 @@ function NewInvoice({
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [f, setF] = useState({
     label: '',
-    principal: '20',
-    budget: '0.50',
-    perCap: '0.20',
-    totalCap: '0.50',
+    // Aevum faucet gives 1 tUSD8/day, so testnet defaults are small; local mock keeps the 20 / 0.50 example.
+    principal: cfg.mode === 'aevum' ? '0.60' : '20',
+    budget: cfg.mode === 'aevum' ? '0.30' : '0.50',
+    perCap: cfg.mode === 'aevum' ? '0.10' : '0.20',
+    totalCap: cfg.mode === 'aevum' ? '0.30' : '0.50',
     min: '2.0',
     max: '8.0',
   });

@@ -22,8 +22,11 @@ const label = { good: 'DEMO-REEFER-GOOD', excursion: 'DEMO-REEFER-EXCURSION', re
   scenario
 ];
 if (!label) throw new Error('scenario must be good | excursion | revoke');
-const principal = BigInt(process.env.E2E_PRINCIPAL_UNITS ?? 20_000_000);
-const budget = BigInt(process.env.E2E_BUDGET_UNITS ?? 500_000);
+// Testnet amounts fit the faucet's 1 tUSD8/day (illustrative configuration, not measured performance).
+const principal = BigInt(process.env.E2E_PRINCIPAL_UNITS ?? 600_000); // 0.60 tUSD8
+const budget = BigInt(process.env.E2E_BUDGET_UNITS ?? 300_000); // 0.30 tUSD8
+const perCap = BigInt(process.env.E2E_PER_PURCHASE_CAP_UNITS ?? 100_000); // 0.10
+const totalCap = BigInt(process.env.E2E_TOTAL_CAP_UNITS ?? 300_000); // 0.30
 
 const c = buildContainer();
 if (c.cfg.mode !== 'aevum' || c.cfg.chainId !== 44005)
@@ -42,12 +45,28 @@ console.log(`  escrow ${c.cfg.escrow}  token ${c.cfg.token}`);
 console.log(`  buyer ${a.buyer.account.address}: ${formatUsd8(await bal(a.buyer.account.address))} tUSD8`);
 console.log(`  will lock principal ${formatUsd8(principal)} + evidence budget ${formatUsd8(budget)} tUSD8`);
 console.log(`  agent ${c.agent.address} (model ${c.model.id})`);
+// Funding preflight (read-only): refuse to start a run that cannot finish.
+const gasOf = (addr: `0x${string}`) => c.client.getBalance({ address: addr });
+const problems: string[] = [];
+const buyerUsd = await bal(a.buyer.account.address);
+if (buyerUsd < principal + budget)
+  problems.push(`buyer holds ${formatUsd8(buyerUsd)} tUSD8 but needs ${formatUsd8(principal + budget)}`);
+for (const [role, addr] of [
+  ['buyer', a.buyer.account.address],
+  ['reviewer', a.reviewer.account.address],
+  ['agent', c.agent.address],
+] as const)
+  if ((await gasOf(addr)) === 0n) problems.push(`${role} ${addr} has 0 tQDAY for gas`);
+if (problems.length) {
+  console.log('\nNot ready:\n  - ' + problems.join('\n  - '));
+  if (confirm) process.exit(1);
+}
 if (!confirm) {
   console.log('\nDry run only. Re-run with --confirm after approval.');
   process.exit(0);
 }
 
-const id = await a.createFundedInvoice(label, { principal, budget });
+const id = await a.createFundedInvoice(label, { principal, budget, perCap, totalCap });
 const log = (o: Record<string, unknown>) => {
   mkdirSync(join(ROOT, 'deployments'), { recursive: true });
   appendFileSync(

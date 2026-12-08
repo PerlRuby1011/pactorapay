@@ -137,11 +137,17 @@ decimals, symbol `tUSD8`, and is an upgradeable proxy; Shanghai opcodes supporte
 | Deploy tx | _pending_ |
 | Scenario tx links | _pending_ |
 
+Testnet funding (checked 2026-12-07): the faucet gives 5 tQDAY per wallet-connected claim and **1 tUSD8 per day**,
+only to addresses holding ETH/USDT/USDC on Ethereum mainnet. Testnet demo amounts are therefore small and
+configurable: 0.60 tUSD8 principal, 0.30 evidence budget, 0.10 per report (illustrative). Keys:
+`npm run aevum:keys` (written only to git-ignored `.env.aevum`), balances: `npm run aevum:balances`, reuse of
+paid-out tokens: `npm run aevum:recycle`.
+
 Deployment and E2E commands are dry-run by default and need `--confirm`:
 
 ```bash
-DEPLOYER_PRIVATE_KEY=$DEPLOYER_PRIVATE_KEY npx tsx scripts/deploy-aevum.ts --confirm
-PROOFPAY_MODE=aevum npx tsx scripts/aevum-e2e.ts good --confirm
+npm run aevum:deploy -- --confirm
+npm run aevum:e2e -- good --confirm
 ```
 
 ## Trust boundaries and public data
