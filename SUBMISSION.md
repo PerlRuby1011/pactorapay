@@ -73,9 +73,10 @@ Diagrams: [README](README.md#architecture), [docs/ARCHITECTURE.md](docs/ARCHITEC
 - The DEMO provider is operated by us; a signed report attests to conditions on behalf of its signer, it does not prove the physical shipment.
 - Testnet scenarios 1–5 used the labelled rule-based agent. A real local model (llama3.2:3b, CPU) chose the right
   tools and paid once correctly, but then repeated `fetch_report` until its step limit and never submitted: the run
-  failed safely (one purchase, no repayment). A qwen3:4b run after an interface fix stopped on its first call
-  without choosing a tool. Both traces are in docs/eval-traces/. No model has completed the workflow yet, so no
-  real-model testnet run was made.
+  failed safely (one purchase, no repayment). After interface and client fixes, qwen3:4b (local, CPU, free)
+  completed the happy path once on a local chain: 4 model calls, 11.3 min, supplier paid, one evidence payment. This
+  validates the revised configuration in one run, not reliability. All traces, failures included, are in
+  docs/eval-traces/.
 - Post-quantum coverage is evidence integrity only; wallets and on-chain checks remain ECDSA. No external audit.
 
 ## Business
