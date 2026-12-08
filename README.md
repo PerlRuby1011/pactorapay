@@ -37,7 +37,7 @@ supplier; authentic adverse evidence goes to a human reviewer. (Amounts are illu
 Prerequisites: Node ≥ 22.12 (tested 22.22.2), npm 10, Foundry 1.9.0 (`anvil`, `forge`), git.
 
 ```bash
-git clone --recurse-submodules <repo-url> proofpay && cd proofpay
+git clone --recurse-submodules https://github.com/PerlRuby1011/proofpay.git && cd proofpay
 npm ci
 npm run local:up          # anvil + MOCK token + escrow + DEMO provider + app + UI; generated LOCAL-ONLY accounts
 ```

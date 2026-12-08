@@ -1,6 +1,6 @@
 # ProofPay — Aevum Builder Challenge #1 submission
 
-_Draft for the DoraHacks "Submit Build" form. Fields marked TODO need the public repo URL / demo video URL._
+_Draft for the DoraHacks "Submit Build" form. The demo video URL is still TODO._
 
 | Field | Value |
 |-------|-------|
@@ -8,7 +8,7 @@ _Draft for the DoraHacks "Submit Build" form. Fields marked TODO need the public
 | Tagline | An AI purchasing agent buys missing shipment evidence within a small, separate budget, while the buyer's payment rules stay enforced on-chain. |
 | Track / tags | AI · Stablecoin · Payments · Post-Quantum |
 | Team | Solo |
-| GitHub | TODO (public repo URL) |
+| GitHub | https://github.com/PerlRuby1011/proofpay |
 | Demo video | TODO (3–5 min video URL) |
 | Network | QDay Aevum testnet (chain 44005), settlement in tUSD8 |
 | Contract | [`ProofPayEscrow` 0x9167f6ff969c79512ba683d46c7944f5c74f32f4](https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4) |
