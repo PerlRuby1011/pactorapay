@@ -8,7 +8,7 @@ evidence service, one AI agent, one invoice workflow.
 
 > **Status (2026-11-18):** the complete flow runs locally on Anvil with a MOCK token, and every test listed below passes.
 > **Aevum testnet:** `ProofPayEscrow` is deployed (see the Aevum table below; record in `deployments/aevum-testnet.json`).
-> Testnet scenario runs are pending; no scenario transactions are claimed until they exist in `deployments/aevum-runs.jsonl`.
+> Scenario 1 (happy path) has run on Aevum (links below); other testnet scenarios are pending.
 
 ## The problem in one paragraph
 
@@ -135,7 +135,9 @@ decimals, symbol `tUSD8`, and is an upgradeable proxy; Shanghai opcodes supporte
 |------|-------|
 | ProofPayEscrow | [`0x9167f6ff969c79512ba683d46c7944f5c74f32f4`](https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4) (deployed 2026-12-08, block 5166477) |
 | Deploy tx | [`0x848c578d…`](https://explorer-test.qday.info/tx/0x848c578de35dda3f854b9a281f4b5e6ed047a55d775f710ce70704ace7980f59) · gas used 3519907 · verified with `npm run aevum:verify` |
-| Scenario tx links | _pending_ |
+| Scenario 1 (happy path), invoice #1, 2026-12-08 | Released. Create [`0xced0d18c…`](https://explorer-test.qday.info/tx/0xced0d18c42488b32b52218ccbb7315251fd10649833e24e31ea59298f58be17e) · fund principal [`0xe007f60f…`](https://explorer-test.qday.info/tx/0xe007f60ff7b4fb2137003f26df1cdb915d1e199bf1f8ff2bdae5d96db41fd91e) · fund budget [`0xa74ada32…`](https://explorer-test.qday.info/tx/0xa74ada324fa369288c024558ac5967b85de97f0d9fbf3d4f19ad7014e41e7e0b) · grant agent [`0x15ffa583…`](https://explorer-test.qday.info/tx/0x15ffa58350c630cb9a566acf2e641b414bdd52ce4cf1030bd5149a9e2ed7934e) · **agent purchase 0.10** [`0xe3175e93…`](https://explorer-test.qday.info/tx/0xe3175e93808c3a2cfbcfb1d56f34b98b20eec5fea015b6cbe6531c17f782b535) · **agent submit → release 0.60** [`0x71bcaa76…`](https://explorer-test.qday.info/tx/0x71bcaa76edd6fad6738552eb8d1ad7997a18488ed37af4a256ab551cb89db311) |
+| Measured (scenario 1) | Agent run (quote → purchase → report → submit, 2 confirmations each): 30.0 s wall clock; whole script incl. invoice setup: 64 s; agent gas ≈ 0.0004 tQDAY. Agent: labelled rule-based fallback. Reproduce: `npm run aevum:report -- 1` |
+| Other scenarios | _pending_ |
 
 Testnet funding (checked 2026-12-07): the faucet gives 5 tQDAY per wallet-connected claim and **1 tUSD8 per day**,
 only to addresses holding ETH/USDT/USDC on Ethereum mainnet. Testnet demo amounts are therefore small and

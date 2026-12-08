@@ -26,6 +26,17 @@ Open / user-dependent:
 4. Public GitHub repository: prepared locally; creating/pushing requires approval.
 5. Recheck organizer dates and rules before submission (deadline Dec 11 08:00 UTC = 02:00 Chicago).
 
+## 2026-12-06 → 12-08 — Free-first AI, testnet funding, Aevum deployment
+
+- Provider-neutral OpenAI-compatible adapter (free local models by default, Claude optional, labelled no-AI
+  fallback); 41 TypeScript tests pass. Real local-model runs (llama3.2:3b, CPU-only, 8 GB RAM) chose tools
+  correctly but timed out under memory pressure: not yet a completed scenario.
+- Dedicated testnet keys generated into git-ignored `.env.aevum`; funded via the QDay Discord `/faucet`
+  (1 tQDAY + 5 tUSD8); the web faucet rejected addresses without mainnet funds (asked organizers on DoraHacks).
+- `ProofPayEscrow` deployed to Aevum: `0x9167f6ff969c79512ba683d46c7944f5c74f32f4` (block 5166477); 10/10 on-chain
+  verification checks pass.
+- Scenario 1 (happy path) on Aevum: invoice #1 Released, one purchase, links in README.
+
 ## Milestones
 
 | Target | Date | Status |
