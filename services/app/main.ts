@@ -25,6 +25,7 @@ import {
   RATE,
   TtlCache,
   registerAdmissionControl,
+  registerSafeRequestLogging,
   registerSecurityHeaders,
 } from '../../src/adapters/http/hardening.ts';
 import { explorerAddr, explorerTx, loadConfig } from '../../src/config.ts';
@@ -57,10 +58,16 @@ function pqStatusFor(cfg: Container['cfg'], r: StoredReport) {
 export async function buildAppServer(c: Container = buildContainer()) {
   const { cfg, db, reader, activity, runner, ops, evidence, client } = c;
   const pqStatus = (r: StoredReport) => pqStatusFor(cfg, r);
-  const app = Fastify({ loggerInstance: c.log, bodyLimit: 16 * 1024, connectionTimeout: 30_000 });
+  const app = Fastify({
+    loggerInstance: c.log,
+    bodyLimit: 16 * 1024,
+    connectionTimeout: 30_000,
+    disableRequestLogging: true,
+  });
   // Global per-IP ceiling; stricter per-route limits below (RATE.*).
   await app.register(rateLimit, { max: 240, timeWindow: '1 minute' });
   registerSecurityHeaders(app);
+  registerSafeRequestLogging(app);
   // Waiting room: bounded concurrent requests; overflow gets 503 + Retry-After (UI retries automatically).
   const admission = registerAdmissionControl(app, {
     maxInFlight: Number(process.env.APP_MAX_IN_FLIGHT ?? 64),
@@ -462,4 +469,14 @@ if (isMain(import.meta.url)) {
   await app.listen({ host: process.env.APP_HOST ?? '127.0.0.1', port: c.cfg.appPort });
   const r = await c.runner.recover();
   c.log.info(r, 'startup recovery complete');
+  // Periodic reorg safety net for confirmations that are not yet final.
+  const timer = setInterval(
+    () => {
+      c.runner
+        .reconcileProvisional()
+        .catch((e) => c.log.warn({ err: (e as Error).message }, 'reorg check failed'));
+    },
+    Number(process.env.REORG_CHECK_MS ?? 60_000),
+  );
+  timer.unref();
 }

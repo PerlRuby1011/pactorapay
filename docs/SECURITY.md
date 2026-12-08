@@ -21,6 +21,7 @@ analyzer triage. Threats and trust boundaries: [THREAT_MODEL.md](THREAT_MODEL.md
 | Provider | Report access needs buyer/agent challenge signature, fresh nonce, confirmed payment and matching event | `integration.test.ts` (provider access control) |
 | Provider client | Fixed origin, `redirect: 'error'`, 512 KiB cap, timeouts, schema + signature verification | `integration.test.ts` (redirect to metadata address refused) |
 | API | Wallet-challenge sessions (single-use nonce, expiry), HttpOnly SameSite=Strict cookie, CSRF header, origin allowlist, per-invoice role checks, rate limits, body limits | `integration.test.ts` (API authorization) |
+| Logs | Request logs record method, path, status and timing only; query strings (report-access signature, nonce, expiry) are never logged | `review-fixes.test.ts` |
 | Repo | `.env` ignored; `.env.example`; gitleaks (CI, full history) + `scripts/scan-secrets.mjs --history`; logger redaction | CI; audit 2026-12-06: no secrets in tracked files or any commit, runtime key files 0600 and ignored, services bound to 127.0.0.1 |
 | API | `/api/config` carries no key material | `integration.test.ts` |
 

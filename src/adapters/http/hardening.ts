@@ -129,6 +129,27 @@ export class TtlCache<T> {
   }
 }
 
+/**
+ * Request logging without query strings. Report-access challenges carry a signature, nonce and expiry in the URL;
+ * Fastify's default request log would record them. Use with `disableRequestLogging: true`.
+ */
+export function registerSafeRequestLogging(app: AnyFastify) {
+  app.addHook('onResponse', async (req, reply) => {
+    req.log.info(
+      {
+        method: req.method,
+        path: safePath(req.url),
+        statusCode: reply.statusCode,
+        ms: Math.round(reply.elapsedTime),
+      },
+      'request completed',
+    );
+  });
+}
+
+/** Strips the query string (and fragment) so credentials in URLs never reach logs. */
+export const safePath = (url: string) => url.split(/[?#]/)[0] ?? '';
+
 /** Route-level rate limit configs (per client IP), used with @fastify/rate-limit. */
 export const RATE = {
   auth: { rateLimit: { max: 20, timeWindow: '1 minute' } },

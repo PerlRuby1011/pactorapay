@@ -9,15 +9,16 @@ import { z } from 'zod';
 import { DATA_DIR, loadConfig, type Config } from '../../src/config.ts';
 import { bindScope, openDb } from '../../src/adapters/db/sqlite.ts';
 import { chainFor } from '../../src/adapters/chain/chains.ts';
-import { logger } from '../../src/logger.ts';
+import { logger, type Logger } from '../../src/logger.ts';
 import { DemoProvider, ProviderError } from './provider.ts';
 import {
   RATE,
   registerAdmissionControl,
+  registerSafeRequestLogging,
   registerSecurityHeaders,
 } from '../../src/adapters/http/hardening.ts';
 
-export async function buildProviderServer(opts: { cfg?: Config; dataDir?: string } = {}) {
+export async function buildProviderServer(opts: { cfg?: Config; dataDir?: string; log?: Logger } = {}) {
   const cfg = opts.cfg ?? loadConfig();
   const key = cfg.secrets.providerSignerKey;
   if (!key) throw new Error('provider signer key missing (PROVIDER_SIGNER_PRIVATE_KEY or local.json)');
@@ -44,12 +45,14 @@ export async function buildProviderServer(opts: { cfg?: Config; dataDir?: string
   });
 
   const app = Fastify({
-    loggerInstance: logger.child({ svc: 'provider' }),
+    loggerInstance: (opts.log ?? logger).child({ svc: 'provider' }),
     bodyLimit: 8 * 1024,
+    disableRequestLogging: true,
     trustProxy: false,
   });
   await app.register(rateLimit, { max: 60, timeWindow: '1 minute' });
   registerSecurityHeaders(app);
+  registerSafeRequestLogging(app);
   registerAdmissionControl(app, {
     maxInFlight: Number(process.env.PROVIDER_MAX_IN_FLIGHT ?? 32),
     retryAfterSec: 2,

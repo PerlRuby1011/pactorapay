@@ -37,7 +37,9 @@ mode 0600), `local-mnemonic.txt`, `app.db`, `checkpoints.db`, `provider.db`. Nev
 3. Not found, nonce unused → rebroadcast the identical raw tx (same hash).
 4. Not found, nonce consumed → if the intended effect is visible on-chain (e.g. `getPurchase(requestId)`), mark
    confirmed (replacement); else mark failed (`Dropped`).
-5. Confirmed op whose block hash is no longer canonical (reorg) → back to `unknown` and re-run steps 1–4.
+5. Confirmed op whose block hash is no longer canonical (reorg) → back to `unknown` and re-run steps 1–4. Recovery
+   rechecks every **confirmed op above the `finalized` block (and always the last 64 blocks)**, at startup and every
+   `REORG_CHECK_MS` (60 s) while running, and logs `recovery.reorg` when a confirmation had to be re-established.
 6. Resume runs that were `queued/running` from their LangGraph checkpoint (thread ID `pp:<chain>:<escrow>:<invoice>:<ts>`).
 
 Tested: crash after confirmation before persistence (demo `restart`), crash before broadcast, timeout, dropped tx,
@@ -45,7 +47,10 @@ nonce replacement, simulated reorg (`evm_snapshot`/`evm_revert`). See `test/inte
 
 ## Concurrency
 
-- One active workflow per invoice: `leases` table (`invoice:<chain>:<escrow>:<id>`), 5-minute TTL, owner renewal.
+- One active workflow per invoice: `leases` table (`invoice:<chain>:<escrow>:<id>`), 2-minute TTL **renewed every
+  30 s while the run is active**. If renewal fails (another worker took over), the workflow takes no further action
+  (checked before every tool call) and never releases the other worker's lease.
+- Agent waiting room: at most `AGENT_MAX_CONCURRENT` runs at once; others queue FIFO.
 - One signing wallet → `NonceAllocator` serializes nonce assignment across invoices and accounts for journaled
   pending nonces.
 - One worker process in the MVP.
@@ -61,7 +66,8 @@ the app. Startup reconciliation re-derives any operation whose outcome changed a
 
 ## Logs and health
 
-- Structured JSON logs (pino) with redaction of key-like fields; no raw reports, keys or model reasoning.
+- Structured JSON logs (pino) with redaction of key-like fields; request logs record the **path only** (query strings
+  carry report-access signatures); no raw reports, keys or model reasoning.
 - `GET /health`, `GET /ready` on app (chain id + escrow code) and provider (chain id, escrow, signer address).
 - Activity stream per invoice: `GET /api/invoices/:id/events` (SSE).
 

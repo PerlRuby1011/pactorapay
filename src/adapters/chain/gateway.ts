@@ -345,6 +345,32 @@ export class JournaledGateway implements PaymentGateway {
     }
   }
 
+  /**
+   * Rechecks *confirmed* operations that are not yet final (above the chain's `finalized` block, and always at
+   * least the last `minWindowBlocks`). A reorg that removed one turns it back into `unknown`; it is then settled
+   * again (identical signed tx rebroadcast). Returns the ops whose recorded block changed or that could not settle.
+   */
+  async reconcileProvisional(minWindowBlocks = 64n): Promise<{ checked: number; changed: Operation[] }> {
+    const head = await this.d.client.getBlockNumber({ cacheTime: 0 });
+    const finalized = await this.d.client
+      .getBlock({ blockTag: 'finalized' })
+      .then((b) => b.number)
+      .catch(() => null);
+    const windowFloor = head - minWindowBlocks;
+    const floor = finalized !== null && finalized < windowFloor ? finalized : windowFloor;
+    const ops = this.d.ops.listConfirmedAfter(floor);
+    const changed: Operation[] = [];
+    for (const op of ops) {
+      // reconcile() demotes a confirmation whose recorded block is no longer canonical; that is the reorg signal
+      // (the re-mined block can even have the same hash, so hashes alone are not enough).
+      const checked = await this.reconcile(op.opKey);
+      if (checked?.status === 'confirmed' && checked.blockHash === op.blockHash) continue;
+      await this.settle(op.opKey);
+      changed.push(this.d.ops.get(op.opKey)!);
+    }
+    return { checked: ops.length, changed };
+  }
+
   /** Waits for an open op to settle after reconcile (used on resume). */
   async settle(opKey: string): Promise<TxOutcome> {
     const op = await this.reconcile(opKey);

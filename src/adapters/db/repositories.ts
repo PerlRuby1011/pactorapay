@@ -100,6 +100,17 @@ export class SqliteOperationRepository implements OperationRepository {
     ).map(toOp);
   }
 
+  /** Confirmed operations whose block is above `afterBlock` (not yet final, so still exposed to reorgs). */
+  listConfirmedAfter(afterBlock: bigint) {
+    return (
+      this.db
+        .prepare(
+          "SELECT * FROM operations WHERE status = 'confirmed' AND block_number IS NOT NULL AND CAST(block_number AS INTEGER) > ? ORDER BY created_at",
+        )
+        .all(Number(afterBlock < 0n ? 0n : afterBlock)) as Row[]
+    ).map(toOp);
+  }
+
   maxPendingNonce(from: Address) {
     const r = this.db
       .prepare(

@@ -69,6 +69,8 @@ export interface OperationRepository {
   update(opKey: string, patch: Partial<Operation>): Operation;
   listByInvoice(invoiceId: bigint): Operation[];
   listOpen(): Operation[]; // submitted | unknown | planned
+  /** Confirmed operations above a block height: provisional until that block is final. */
+  listConfirmedAfter(afterBlock: bigint): Operation[];
   maxPendingNonce(from: Address): number | null;
 }
 

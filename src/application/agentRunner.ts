@@ -21,6 +21,9 @@ export interface RunnerDeps {
   log: Logger;
   /** Waiting room: max workflows executing at once (local LLMs are CPU-bound). Extra runs queue FIFO. */
   maxConcurrent?: number;
+  /** Invoice lease TTL and renewal period. The lease is renewed while a run is active. */
+  leaseTtlMs?: number;
+  leaseRenewMs?: number;
 }
 
 interface QueuedRun {
@@ -38,8 +41,15 @@ export class AgentRunner {
   private active = 0;
   private waiting: QueuedRun[] = [];
   private maxConcurrent: number;
+  /** Invoice leases this worker currently holds (renewed on a timer while running). */
+  private held = new Set<string>();
   constructor(private d: RunnerDeps) {
     this.maxConcurrent = Math.max(1, d.maxConcurrent ?? Number(process.env.AGENT_MAX_CONCURRENT ?? 2));
+  }
+
+  /** True while this worker holds the invoice lease. The workflow checks this before every action. */
+  holdsLease(invoiceId: bigint) {
+    return this.held.has(this.leaseKey(invoiceId));
   }
 
   /** Number of runs waiting for a slot. */
@@ -129,7 +139,9 @@ export class AgentRunner {
 
   /** Runs the graph until it ends or pauses. Never throws (errors become run status + activity). */
   async drive(invoiceId: bigint, threadId: string, input: unknown): Promise<RunStatus> {
-    if (!this.d.leases.acquire(this.leaseKey(invoiceId), this.owner, 5 * 60_000)) {
+    const key = this.leaseKey(invoiceId);
+    const ttl = this.d.leaseTtlMs ?? 120_000;
+    if (!this.d.leases.acquire(key, this.owner, ttl)) {
       this.d.activity.append({
         invoiceId,
         threadId,
@@ -139,6 +151,18 @@ export class AgentRunner {
       });
       return 'queued';
     }
+    this.held.add(key);
+    // Renew while running; if renewal fails another worker owns the invoice now, so stop acting.
+    const renew = setInterval(
+      () => {
+        if (!this.held.has(key)) return;
+        if (!this.d.leases.acquire(key, this.owner, ttl)) {
+          this.held.delete(key);
+          this.d.log.warn({ invoiceId: invoiceId.toString(), threadId }, 'invoice lease lost');
+        }
+      },
+      this.d.leaseRenewMs ?? Math.max(1_000, Math.floor(ttl / 4)),
+    );
     this.setStatus(threadId, 'running');
     let status: RunStatus = 'failed';
     try {
@@ -193,8 +217,10 @@ export class AgentRunner {
       this.d.db.prepare('UPDATE agent_runs SET error = ? WHERE thread_id = ?').run(msg, threadId);
       status = 'failed';
     } finally {
+      clearInterval(renew);
+      const stillOwner = this.held.delete(key);
       this.setStatus(threadId, status);
-      this.d.leases.release(this.leaseKey(invoiceId), this.owner);
+      if (stillOwner) this.d.leases.release(key, this.owner); // never release a lease another worker took over
     }
     return status;
   }
@@ -211,7 +237,22 @@ export class AgentRunner {
    * (2) resume runs that were mid-flight from their durable checkpoint. A missing checkpoint never causes a new
    * purchase: the situation is re-derived from chain logs and the journal.
    */
-  async recover(): Promise<{ reconciled: number; resumed: number }> {
+  /** Reorg safety net: recheck provisional confirmations; record any change in the activity log. */
+  async reconcileProvisional(): Promise<number> {
+    const r = await this.d.gateway.reconcileProvisional();
+    for (const op of r.changed)
+      this.d.activity.append({
+        invoiceId: op.invoiceId,
+        threadId: op.threadId,
+        kind: 'recovery.reorg',
+        level: 'warning',
+        message: `Chain reorganisation affected ${op.kind} (${op.opKey.slice(0, 22)}…); re-established: ${op.status}${op.blockNumber ? ` in block ${op.blockNumber}` : ''}.`,
+        data: { txHash: op.txHash },
+      });
+    return r.checked;
+  }
+
+  async recover(): Promise<{ reconciled: number; provisional: number; resumed: number }> {
     const open = this.d.ops.listOpen();
     for (const op of open) {
       try {
@@ -227,6 +268,12 @@ export class AgentRunner {
       } catch (e) {
         this.d.log.warn({ opKey: op.opKey, err: (e as Error).message }, 'reconcile failed; will retry later');
       }
+    }
+    let provisional = 0;
+    try {
+      provisional = await this.reconcileProvisional();
+    } catch (e) {
+      this.d.log.warn({ err: (e as Error).message }, 'provisional reconciliation failed; will retry');
     }
     const runs = this.d.db
       .prepare("SELECT thread_id, invoice_id FROM agent_runs WHERE status IN ('queued','running')")
@@ -247,6 +294,6 @@ export class AgentRunner {
           : { invoiceId: r.invoice_id, threadId: r.thread_id, startedAt: Date.now() };
       this.enqueue({ invoiceId, threadId: r.thread_id, input });
     }
-    return { reconciled: open.length, resumed: runs.length };
+    return { reconciled: open.length, provisional, resumed: runs.length };
   }
 }

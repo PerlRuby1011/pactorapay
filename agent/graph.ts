@@ -48,6 +48,8 @@ export interface GraphDeps {
   toolbox: AgentToolbox;
   model: AgentModel;
   activity: ActivityLog;
+  /** False once this worker no longer holds the invoice lease: no further actions may be taken. */
+  canAct?: (invoiceId: bigint) => boolean;
   checkpointer: BaseCheckpointSaver;
 }
 
@@ -70,6 +72,15 @@ export function buildAgentGraph(d: GraphDeps) {
   };
 
   const observe = async (s: WorkflowState) => {
+    if (d.canAct && !d.canAct(BigInt(s.invoiceId))) {
+      log(
+        s,
+        'workflow.lease_lost',
+        'error',
+        'This worker lost the invoice lock; stopping before any further action.',
+      );
+      return { status: 'failed' as const, outcome: 'invoice lease lost' };
+    }
     const { sit, text } = await stateText(BigInt(s.invoiceId));
     const patch: Partial<WorkflowState> = {};
     if (!s.initialStateText) patch.initialStateText = text;
@@ -136,6 +147,8 @@ export function buildAgentGraph(d: GraphDeps) {
 
   const act = async (s: WorkflowState) => {
     const p = s.pending!;
+    // Re-check ownership right before the side effect (the model call in `decide` can take minutes).
+    if (d.canAct && !d.canAct(BigInt(s.invoiceId))) return { pending: null };
     const result = await d.toolbox.execute(BigInt(s.invoiceId), s.threadId, p.call!);
     const { text } = await stateText(BigInt(s.invoiceId));
     const turn: AgentTurn = {

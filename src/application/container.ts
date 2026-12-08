@@ -32,6 +32,8 @@ export function buildContainer(
     receiptTimeoutMs?: number;
     /** Waiting room capacity for concurrent agent runs (default AGENT_MAX_CONCURRENT or 2). */
     maxConcurrentRuns?: number;
+    leaseTtlMs?: number;
+    leaseRenewMs?: number;
   } = {},
 ) {
   const cfg = opts.cfg ?? loadConfig();
@@ -106,8 +108,18 @@ export function buildContainer(
   const model: AgentModel = choice.model;
 
   const checkpointer = SqliteSaver.fromConnString(join(dataDir, 'checkpoints.db'));
-  const graph = buildAgentGraph({ toolbox, model, activity, checkpointer });
+  // Late-bound: the graph asks the runner (created below) whether this worker still holds the invoice lease.
+  const leaseGuard = { canAct: (_invoiceId: bigint) => true };
+  const graph = buildAgentGraph({
+    toolbox,
+    model,
+    activity,
+    checkpointer,
+    canAct: (id) => leaseGuard.canAct(id),
+  });
   const runner = new AgentRunner({
+    leaseTtlMs: opts.leaseTtlMs,
+    leaseRenewMs: opts.leaseRenewMs,
     maxConcurrent: opts.maxConcurrentRuns,
     db,
     leases,
@@ -119,6 +131,7 @@ export function buildContainer(
     scope: `${cfg.chainId}:${cfg.escrow}`,
     log,
   });
+  leaseGuard.canAct = (id) => runner.holdsLease(id);
 
   return {
     cfg,
