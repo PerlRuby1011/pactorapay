@@ -24,6 +24,16 @@ analyzer triage. Threats and trust boundaries: [THREAT_MODEL.md](THREAT_MODEL.md
 | Repo | `.env` ignored; `.env.example`; gitleaks (CI, full history) + `scripts/scan-secrets.mjs --history`; logger redaction | CI; audit 2026-12-06: no secrets in tracked files or any commit, runtime key files 0600 and ignored, services bound to 127.0.0.1 |
 | API | `/api/config` carries no key material | `integration.test.ts` |
 
+## Post-quantum readiness (what is and is not covered)
+
+| Item | Status |
+|------|--------|
+| Evidence integrity | **ML-DSA-65 (FIPS 204) attestation** on every DEMO report, verified by the agent and reviewer against a **pinned** provider key; `PQ_ATTESTATION=required` refuses reports without a valid one. The on-chain report nonce = keccak256(signature), so anyone can check what was submitted (`scripts/verify-pq-attestation.ts`). Tests: `test/pq.test.ts` (tamper, wrong key, nonce binding, chain/contract separation, corrupted signature) and integration. |
+| Hashes (keccak256) | Considered quantum-resistant at current security margins (Grover gives at most a quadratic speed-up). |
+| On-chain verification of the report | Still **ECDSA** (`ecrecover`). A large quantum computer could forge an ECDSA report signature; the PQ attestation lets humans and agents detect that, but the contract alone would not. |
+| Wallets, transactions, agent grant | **ECDSA** (EOAs). Not post-quantum. QDay's own PQ account/signing features are not verified by us. |
+| Library | `@noble/post-quantum` 0.7.1, MIT; we are not aware of an independent audit. |
+
 ## Analyzer triage
 
 ### Slither 0.10.4 (run locally 2026-11-18, `--filter-paths "lib/|test/|src/mocks/"`), 11 results, none high

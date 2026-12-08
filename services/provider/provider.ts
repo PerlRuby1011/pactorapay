@@ -19,6 +19,7 @@ import {
   proofPayDomain,
   proofPayEscrowAbi,
   proofPayReader,
+  pqSignReport,
   quoteToWire,
   reportToWire,
   type EvidenceQuote,
@@ -59,6 +60,8 @@ export interface ProviderDeps {
   priceUnits: bigint;
   confirmations: number;
   audience: string; // public origin of this provider, bound into access challenges
+  /** ML-DSA-65 seed; when set, every report carries a post-quantum attestation. */
+  pqSeed?: Hex;
 }
 
 /** DEMO evidence provider. We operate it; it is not independent validation. */
@@ -227,7 +230,7 @@ export class DemoProvider {
     const readings = generateReadings(shipment, inv.terms.coverageStart, inv.terms.coverageEnd);
     const temps = readings.map((r) => r.tenthsC);
     const issuedAt = (await this.d.client.getBlock()).timestamp;
-    const report: TemperatureReport = {
+    const body: Omit<TemperatureReport, 'nonce'> = {
       invoiceId: args.invoiceId,
       shipmentId: inv.terms.shipmentId,
       evidenceType: inv.terms.evidenceType,
@@ -239,7 +242,14 @@ export class DemoProvider {
       coverageEnd: BigInt(readings.at(-1)!.t),
       issuedAt,
       rawDataHash: hashRawLog(readings),
-      nonce: keccak256(encodePacked(['bytes32', 'string'], [args.requestId, 'proofpay-report-nonce'])),
+    };
+    // Post-quantum attestation: ML-DSA-65 over the report (nonce excluded); the nonce then commits to it.
+    const pq = this.d.pqSeed ? pqSignReport(this.d.pqSeed, this.d.chainId, this.d.escrow, body) : null;
+    const report: TemperatureReport = {
+      ...body,
+      nonce: pq
+        ? pq.nonce
+        : keccak256(encodePacked(['bytes32', 'string'], [args.requestId, 'proofpay-report-nonce'])),
     };
     const signature = await this.d.signer.signTypedData({
       domain: proofPayDomain(this.d.chainId, this.d.escrow),
@@ -253,6 +263,7 @@ export class DemoProvider {
       signature,
       rawLog: { readings },
       notes: shipment.notes,
+      ...(pq ? { pqAttestation: pq.attestation } : {}),
       demo: true,
     };
     this.d.db

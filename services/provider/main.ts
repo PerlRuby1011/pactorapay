@@ -4,6 +4,7 @@ import rateLimit from '@fastify/rate-limit';
 import { join } from 'node:path';
 import { createPublicClient, http, getAddress, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
+import { pqKeygen } from '@proofpay/core';
 import { z } from 'zod';
 import { DATA_DIR, loadConfig, type Config } from '../../src/config.ts';
 import { bindScope, openDb } from '../../src/adapters/db/sqlite.ts';
@@ -32,6 +33,7 @@ export async function buildProviderServer(opts: { cfg?: Config; dataDir?: string
     signer: privateKeyToAccount(key),
     paymentAddress: getAddress(paymentAddress),
     priceUnits: BigInt(process.env.PROVIDER_PRICE_UNITS ?? 100_000),
+    pqSeed: cfg.secrets.providerPqSeed,
     confirmations: cfg.confirmations,
     audience: cfg.providerPublicOrigin,
   });
@@ -55,6 +57,15 @@ export async function buildProviderServer(opts: { cfg?: Config; dataDir?: string
   });
 
   app.get('/health', async () => ({ ok: true, service: 'proofpay-demo-provider', demo: true }));
+  // Public ML-DSA-65 key (clients must still pin its id out of band; fetching it here proves nothing alone).
+  const pqPublic = cfg.secrets.providerPqSeed ? pqKeygen(cfg.secrets.providerPqSeed) : null;
+  if (pqPublic)
+    app.log.info({ pqPublicKeyId: pqPublic.publicKeyId }, 'post-quantum attestation enabled (ML-DSA-65)');
+  app.get('/pq-public-key', async (_req, reply) =>
+    pqPublic
+      ? { scheme: 'ML-DSA-65', publicKey: pqPublic.publicKey, publicKeyId: pqPublic.publicKeyId }
+      : reply.code(404).send({ error: 'pq_disabled' }),
+  );
   app.get('/ready', async () => {
     const id = await client.getChainId();
     return {

@@ -17,6 +17,7 @@ export const ROLES = [
   'providerSigner',
   'agent',
   'attacker',
+  'providerPq', // index 8: its private key bytes are used only as the ML-DSA-65 seed (LOCAL ONLY)
 ] as const;
 
 const MNEMONIC_FILE = join(DATA_DIR, 'local-mnemonic.txt');

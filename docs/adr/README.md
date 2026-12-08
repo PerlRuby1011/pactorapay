@@ -49,3 +49,12 @@ such model is available, the labelled rule-based fallback runs and the UI/logs s
 explicitly configured adapter (`AGENT_MODE=claude`). All adapters share one prompt and one tool list generated from
 the runtime zod schemas (`src/application/agentPrompt.ts`), so authority checks are identical regardless of model.
 An LLM endpoint error mid-run stops the run safely; it never silently switches to the fallback.
+
+## ADR-011 Post-quantum report attestation without a contract change (2026-12-08)
+The DEMO provider additionally signs each report with ML-DSA-65 (NIST FIPS 204) using `@noble/post-quantum` 0.7.1
+(MIT). The report `nonce` is set to keccak256 of that signature, so the ECDSA-signed report submitted on-chain commits
+to the post-quantum signature (and the contract already records each nonce). Clients pin the provider's ML-DSA public
+key id (`PROVIDER_PQ_PUBLIC_KEY_ID`); with policy `required` a report without a valid attestation is refused before
+submission. Chosen because the escrow was already deployed and on-chain ML-DSA verification is not available/affordable
+without a verified chain precompile. Scope is evidence integrity only; wallets, transactions and the contract's own
+signature checks remain ECDSA.

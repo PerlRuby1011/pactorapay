@@ -72,6 +72,7 @@ export function buildContainer(
   });
 
   const provider = new HttpEvidenceProvider({
+    pq: cfg.pq,
     baseUrl: cfg.providerUrl,
     audience: cfg.providerPublicOrigin,
     chainId: cfg.chainId,

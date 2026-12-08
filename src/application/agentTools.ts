@@ -290,7 +290,7 @@ export class AgentToolbox {
         log(
           'tool.fetch_report',
           'success',
-          `Signed report retrieved: ${formatTenthsC(r.observedMinTenthsC)}–${formatTenthsC(r.observedMaxTenthsC)}`,
+          `Signed report retrieved: ${formatTenthsC(r.observedMinTenthsC)}–${formatTenthsC(r.observedMaxTenthsC)}${got.report.payload.pqAttestation ? ' · post-quantum attestation (ML-DSA-65) verified' : ''}`,
           { requestId: rid },
         );
         return {
@@ -302,6 +302,9 @@ export class AgentToolbox {
             coverage: { start: Number(r.coverageStart), end: Number(r.coverageEnd) },
             deterministicPreview: preview === 0 ? 'meets invoice conditions' : describeReasons(preview),
             untrusted_provider_notes: sanitizeUntrusted(got.report.payload.notes),
+            postQuantumAttestation: got.report.payload.pqAttestation
+              ? 'ML-DSA-65 signature verified against the pinned provider key; report nonce commits to it'
+              : 'none',
           },
         };
       }

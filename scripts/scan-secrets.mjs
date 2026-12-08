@@ -17,6 +17,7 @@ const rules = [
     re: /(private[_-]?key|priv[_-]?key|secret)["'\s:=]+0x[0-9a-fA-F]{64}\b/i,
   },
   { name: 'Anthropic API key', re: /sk-ant-[A-Za-z0-9_-]{20,}/ },
+  { name: 'Post-quantum seed assignment', re: /PQ_SEED["'\s:=]+0x[0-9a-fA-F]{64}\b/i },
   { name: 'Generic bearer token', re: /Bearer\s+[A-Za-z0-9._-]{30,}/ },
   { name: 'BIP-39 mnemonic assignment', re: /mnemonic["'\s:=]+["'](\w+\s){11,23}\w+["']/i },
 ];

@@ -9,6 +9,8 @@ import {
   proofPayDomain,
   quoteFromWire,
   reportFromWire,
+  pqVerifyReport,
+  type PqAttestation,
 } from '@proofpay/core';
 import type { EvidenceProvider } from '../../domain/interfaces.ts';
 
@@ -22,6 +24,8 @@ export interface HttpProviderOpts {
   chainId: number;
   escrow: Address;
   expectedSigner: () => Promise<Address>; // invoice providerSigner read from chain
+  /** Post-quantum attestation policy and pinned ML-DSA-65 key id (see packages/proofpay-core/src/pq.ts). */
+  pq?: { policy: 'required' | 'optional' | 'off'; pinnedPublicKeyId?: Hex };
   timeoutMs?: number;
 }
 
@@ -148,6 +152,31 @@ export class HttpEvidenceProvider implements EvidenceProvider {
         reason: 'report signature does not match provider signer',
         retryable: false,
       };
+    const pq = this.o.pq;
+    if (pq && pq.policy !== 'off') {
+      const att = payload.pqAttestation;
+      if (!att) {
+        if (pq.policy === 'required')
+          return {
+            ok: false as const,
+            reason: 'post-quantum attestation missing (required)',
+            retryable: false,
+          };
+      } else {
+        // An attestation that is present but invalid is always rejected (possible tampering), in any policy.
+        const v = pqVerifyReport(report, att as PqAttestation, {
+          chainId: this.o.chainId,
+          escrow: this.o.escrow,
+          pinnedPublicKeyId: pq.pinnedPublicKeyId!,
+        });
+        if (!v.ok)
+          return {
+            ok: false as const,
+            reason: `post-quantum attestation invalid: ${v.reason}`,
+            retryable: false,
+          };
+      }
+    }
     return {
       ok: true as const,
       report: {

@@ -61,6 +61,12 @@ export const api = {
       report: Record<string, string | number>;
       readings: { t: number; tenthsC: number }[];
       notes_untrusted: string;
+      postQuantum: {
+        status: 'verified' | 'invalid' | 'absent' | 'not-pinned';
+        scheme: string | null;
+        publicKeyId: string | null;
+        reason?: string;
+      };
     }>(`/api/invoices/${id}/reports/${requestId}`),
   me: async () => {
     const m = await req<{ address: string | null; csrf?: string }>('/api/auth/me');

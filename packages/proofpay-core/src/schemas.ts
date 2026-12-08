@@ -64,6 +64,16 @@ export const SignedReportWire = z
     signature: sig,
     rawLog: z.object({ readings: z.array(ReadingWire).max(10_000) }).strict(),
     notes: z.string().max(4_000),
+    /** Optional post-quantum attestation (ML-DSA-65); see pq.ts. Required when the client pins a PQ key. */
+    pqAttestation: z
+      .object({
+        scheme: z.literal('ML-DSA-65'),
+        publicKey: z.string().regex(/^0x[0-9a-fA-F]{3904}$/),
+        publicKeyId: hex32,
+        signature: z.string().regex(/^0x[0-9a-fA-F]{6618}$/),
+      })
+      .strict()
+      .optional(),
     demo: z.literal(true),
   })
   .strict();

@@ -9,7 +9,8 @@
 | Next | Independent evidence providers (real logger vendors) with key rotation for **new** invoices | Provider partnerships; existing invoices keep their fixed signer |
 | Later | PostgreSQL journal + Postgres checkpointer for multiple workers | Load that a single worker cannot serve |
 | Later | Additional evidence types via `EvidenceRules` modules (humidity, shock) | Demonstrated buyer demand |
-| Research | Post-quantum attestation verification | Verified chain support and a tested implementation |
+| Done (MVP) | ML-DSA-65 report attestation, off-chain verified, committed via report nonce | — |
+| Research | On-chain ML-DSA verification / PQ provider-key binding in invoice terms | A verified, affordable chain precompile; new contract version |
 
 Mainnet: QDay states a Q1 2027 target; treat it as changeable.
 

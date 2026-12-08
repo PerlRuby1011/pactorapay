@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { z } from 'zod';
 import { getAddress, type Address, type Hex } from 'viem';
+import { pqKeygen } from '@proofpay/core';
 
 /**
  * Runtime configuration. Two modes:
@@ -57,7 +58,19 @@ export interface Config {
     >
   >;
   /** Server-side secrets. Never sent to the UI or logged. */
-  secrets: { agentKey?: Hex; providerSignerKey?: Hex; attackerKey?: Hex; llmApiKey?: string };
+  secrets: {
+    agentKey?: Hex;
+    providerSignerKey?: Hex;
+    attackerKey?: Hex;
+    llmApiKey?: string;
+    /** 32-byte seed of the provider's ML-DSA-65 key (provider process only). */
+    providerPqSeed?: Hex;
+  };
+  /**
+   * Post-quantum report attestation. `pinnedPublicKeyId` = keccak256 of the provider's ML-DSA-65 public key,
+   * distributed out of band. Policy `required` rejects reports without a valid attestation.
+   */
+  pq: { pinnedPublicKeyId?: Hex; policy: 'required' | 'optional' | 'off' };
   /** Local-only: demo keys for scripted demos (buyer, reviewer). Undefined in aevum mode. */
   localKeys?: Record<string, Hex>;
 }
@@ -125,7 +138,12 @@ export function loadConfig(): Config {
         providerSignerKey: k('providerSigner'),
         attackerKey: k('attacker'),
         llmApiKey: env('LLM_API_KEY'),
+        providerPqSeed: k('providerPq'),
       },
+      pq: pqConfig(
+        env('PROVIDER_PQ_PUBLIC_KEY_ID') ??
+          (k('providerPq') ? pqKeygen(k('providerPq')!).publicKeyId : undefined),
+      ),
       localKeys: Object.fromEntries(Object.entries(lf.accounts).map(([r, v]) => [r, v.privateKey as Hex])),
     };
   }
@@ -163,8 +181,21 @@ export function loadConfig(): Config {
       agentKey: optKey('AGENT_PRIVATE_KEY'),
       providerSignerKey: optKey('PROVIDER_SIGNER_PRIVATE_KEY'),
       llmApiKey: env('LLM_API_KEY'),
+      providerPqSeed: optKey('PROVIDER_PQ_SEED'),
     },
+    pq: pqConfig(env('PROVIDER_PQ_PUBLIC_KEY_ID') as Hex | undefined),
   };
+}
+
+function pqConfig(pin: string | undefined): Config['pq'] {
+  if (pin && !/^0x[0-9a-fA-F]{64}$/.test(pin))
+    throw new Error('PROVIDER_PQ_PUBLIC_KEY_ID must be a 32-byte hex id');
+  const policy = (env('PQ_ATTESTATION') ?? (pin ? 'required' : 'off')) as Config['pq']['policy'];
+  if (!['required', 'optional', 'off'].includes(policy))
+    throw new Error('PQ_ATTESTATION must be required | optional | off');
+  if (policy !== 'off' && !pin)
+    throw new Error('PQ_ATTESTATION needs PROVIDER_PQ_PUBLIC_KEY_ID (pinned key id)');
+  return { pinnedPublicKeyId: pin as Hex | undefined, policy };
 }
 
 export const explorerTx = (c: Config, hash: string) => (c.explorerUrl ? `${c.explorerUrl}/tx/${hash}` : null);

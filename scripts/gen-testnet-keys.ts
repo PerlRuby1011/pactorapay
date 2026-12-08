@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import type { Hex } from 'viem';
 import { ROOT } from '../src/config.ts';
+import { pqKeygen } from '@proofpay/core';
 
 const FILE = join(ROOT, '.env.aevum');
 
@@ -62,6 +63,22 @@ for (const [role, keyVar, addrVar, fund] of ROLES) {
   out.push(`${keyVar}=${key}`, `${addrVar}=${address}`);
   rows.push({ role, address, fund, created });
 }
+// Post-quantum (ML-DSA-65) provider key: secret seed for the provider, public key id pinned for verifiers.
+const priorPq = existing.get('PROVIDER_PQ_SEED');
+const pqSeed = (priorPq && /^0x[0-9a-fA-F]{64}$/.test(priorPq) ? priorPq : generatePrivateKey()) as Hex;
+const pqId = pqKeygen(pqSeed).publicKeyId;
+out.push(
+  `PROVIDER_PQ_SEED=${pqSeed}`,
+  `PROVIDER_PQ_PUBLIC_KEY_ID=${pqId}`,
+  `PQ_ATTESTATION=${existing.get('PQ_ATTESTATION') ?? 'required'}`,
+);
+rows.push({
+  role: 'providerPq',
+  address: `ML-DSA-65 key id ${pqId}`,
+  fund: 'nothing (off-chain signatures)',
+  created: !priorPq,
+});
+
 // keep any other settings the user added
 const known = new Set(out.map((l) => l.split('=')[0]));
 for (const [k, v] of existing) if (!known.has(k)) out.push(`${k}=${v}`);

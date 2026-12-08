@@ -9,6 +9,7 @@
   },
   "peerDependencies": {
     "viem": "^2.57.0",
-    "zod": "^4.6.0"
+    "zod": "^4.6.0",
+    "@noble/post-quantum": "0.7.1"
   }
 }

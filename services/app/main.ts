@@ -12,7 +12,10 @@ import {
   labelId,
   proofPayEscrowAbi,
   reportToWire,
+  pqVerifyReport,
+  type PqAttestation,
 } from '@proofpay/core';
+import type { StoredReport } from '../../src/domain/types.ts';
 import { runBypassAttack } from '../../src/application/demoAttacks.ts';
 import { buildContainer, type Container } from '../../src/application/container.ts';
 import { explorerAddr, explorerTx, loadConfig } from '../../src/config.ts';
@@ -23,8 +26,28 @@ const json = (v: unknown) =>
   JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? x.toString() : x)));
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
+/** Re-verifies a stored report's ML-DSA-65 attestation against the pinned key (never trusts the stored verdict). */
+function pqStatusFor(cfg: Container['cfg'], r: StoredReport) {
+  const att = r.payload.pqAttestation;
+  if (!att) return { status: 'absent' as const, scheme: null, publicKeyId: null };
+  if (!cfg.pq.pinnedPublicKeyId)
+    return { status: 'not-pinned' as const, scheme: att.scheme, publicKeyId: att.publicKeyId };
+  const v = pqVerifyReport(r.report, att as PqAttestation, {
+    chainId: cfg.chainId,
+    escrow: cfg.escrow,
+    pinnedPublicKeyId: cfg.pq.pinnedPublicKeyId,
+  });
+  return {
+    status: v.ok ? ('verified' as const) : ('invalid' as const),
+    scheme: att.scheme,
+    publicKeyId: att.publicKeyId,
+    ...(v.ok ? {} : { reason: v.reason }),
+  };
+}
+
 export async function buildAppServer(c: Container = buildContainer()) {
   const { cfg, db, reader, activity, runner, ops, evidence, client } = c;
+  const pqStatus = (r: StoredReport) => pqStatusFor(cfg, r);
   const app = Fastify({ loggerInstance: c.log, bodyLimit: 16 * 1024 });
   await app.register(rateLimit, { max: 240, timeWindow: '1 minute' });
 
@@ -154,6 +177,7 @@ export async function buildAppServer(c: Container = buildContainer()) {
       agentModelReason: c.modelReason,
       agent: c.agent.address,
       roles: cfg.roles,
+      postQuantum: { policy: cfg.pq.policy, pinnedPublicKeyId: cfg.pq.pinnedPublicKeyId ?? null },
       demoAttacks: cfg.mode === 'local' || process.env.DEMO_ATTACKS === '1',
       warning:
         cfg.mode === 'local'
@@ -236,6 +260,7 @@ export async function buildAppServer(c: Container = buildContainer()) {
       issuedAt: r.report.issuedAt,
       rawDataHash: r.report.rawDataHash,
       fetchedAt: r.fetchedAt,
+      postQuantum: pqStatus(r).status,
     }));
     const finalEvents = await client.getContractEvents({
       address: cfg.escrow,
@@ -329,6 +354,7 @@ export async function buildAppServer(c: Container = buildContainer()) {
       signature: r.signature,
       readings: r.payload.rawLog.readings,
       notes_untrusted: r.payload.notes,
+      postQuantum: pqStatus(r),
       demo: true,
     });
   });

@@ -838,7 +838,19 @@ function EvidencePanel({
         BigInt(rep.coverageEnd) >= BigInt(t.coverageEnd),
       v: `${when(rep.coverageStart)} → ${when(rep.coverageEnd)}`,
     },
-    { k: 'Signed by invoice provider signer', ok: true, v: 'verified on-chain at submission' },
+    { k: 'Signed by invoice provider signer (ECDSA)', ok: true, v: 'verified on-chain at submission' },
+    {
+      k: 'Post-quantum attestation (ML-DSA-65)',
+      ok: r.postQuantum.status === 'verified',
+      v:
+        r.postQuantum.status === 'verified'
+          ? `verified against pinned key ${r.postQuantum.publicKeyId?.slice(0, 10)}…; on-chain nonce commits to it`
+          : r.postQuantum.status === 'absent'
+            ? 'not provided'
+            : r.postQuantum.status === 'not-pinned'
+              ? 'present, but no pinned key configured'
+              : `INVALID: ${r.postQuantum.reason ?? ''}`,
+    },
   ];
   return (
     <div className="evidence">

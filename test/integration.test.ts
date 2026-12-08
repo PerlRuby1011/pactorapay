@@ -75,6 +75,42 @@ describe('end-to-end with rule-based fallback (labelled no-LLM)', () => {
     expect(inv.stateName).toBe('Released');
     expect(inv.budgetSpent).toBe(100_000n);
     expect(await purchasesOnChain(id)).toBe(1);
+    // post-quantum attestation present, verified against the pinned key, and committed by the on-chain nonce
+    const rep = c.evidence.reportsForInvoice(id)[0]!;
+    const { pqVerifyReport } = await import('@proofpay/core');
+    expect(rep.payload.pqAttestation?.scheme).toBe('ML-DSA-65');
+    expect(
+      pqVerifyReport(rep.report, rep.payload.pqAttestation as never, {
+        chainId: 31337,
+        escrow: S.cfg.escrow,
+        pinnedPublicKeyId: S.cfg.pq.pinnedPublicKeyId!,
+      }),
+    ).toEqual({ ok: true });
+    expect(
+      c.activity.list(id).some((e) => /post-quantum attestation \(ML-DSA-65\) verified/.test(e.message)),
+    ).toBe(true);
+  });
+
+  it('PQ policy "required" refuses a report whose attestation is pinned to another key (no repayment, escalation path)', async () => {
+    const id = await A.createFundedInvoice('DEMO-REEFER-GOOD');
+    const { pqKeygen } = await import('@proofpay/core');
+    const { generatePrivateKey } = await import('viem/accounts');
+    const wrongPin = S.container({
+      cfg: {
+        ...S.cfg,
+        pq: { policy: 'required', pinnedPublicKeyId: pqKeygen(generatePrivateKey()).publicKeyId },
+      },
+    });
+    const rid = await quoteFor(wrongPin, id);
+    expect(
+      (await wrongPin.toolbox.execute(id, 't', { name: 'purchase_evidence', input: { requestId: rid } })).ok,
+    ).toBe(true);
+    const r = await wrongPin.toolbox.execute(id, 't', { name: 'fetch_report', input: { requestId: rid } });
+    expect(r.ok).toBe(false);
+    expect(r.summary).toMatch(
+      /post-quantum attestation invalid: post-quantum public key is not the pinned provider key/,
+    );
+    expect(await purchasesOnChain(id)).toBe(1); // paid once, never repaid
   });
 
   it('review pause/resume re-reads chain and authority; a revoked agent cannot spend after resume', async () => {
@@ -340,7 +376,11 @@ describe('API authorization', () => {
     const pub = await app.inject({ method: 'GET', url: '/api/config' });
     const text = pub.body;
     for (const k of Object.values(S.cfg.localKeys!)) expect(text).not.toContain(k.slice(2));
-    expect(text).not.toMatch(/0x[0-9a-fA-F]{64}|privateKey|mnemonic|sk-ant-/);
+    // The only 32-byte hex value allowed is the published post-quantum public-key id (a hash, not a secret).
+    expect(text.replaceAll(S.cfg.pq.pinnedPublicKeyId!, '')).not.toMatch(
+      /0x[0-9a-fA-F]{64}|privateKey|mnemonic|sk-ant-|PQ_SEED/,
+    );
+    expect(text).not.toContain(S.cfg.secrets.providerPqSeed!.slice(2));
     // replayed challenge is refused
     const acct = privateKeyToAccount(S.cfg.localKeys!.buyer as Hex);
     const ch = (

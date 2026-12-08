@@ -164,10 +164,19 @@ npm run aevum:e2e -- good --confirm
   Hashing alone does not guarantee confidentiality.
 - Provider non-delivery after payment is possible (no fair exchange). Loss is bounded by caps; the agent can escalate.
 - Contract-enforced agent grants are ProofPay's own mechanism, not QDay-native session keys. The direct transfer then
-  report retrieval is **pay-then-fetch, not x402**. No ERC-8004 integration. ECDSA signatures; no post-quantum claim.
+  report retrieval is **pay-then-fetch, not x402**. No ERC-8004 integration. ECDSA signatures on-chain; an off-chain-verified ML-DSA-65 report attestation is added (see Post-quantum readiness). No end-to-end post-quantum claim.
 - The illustrative workflow does not establish regulatory compliance. No external audit.
 
 Full threat model: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+
+## Post-quantum readiness
+
+Every DEMO report is also signed with **ML-DSA-65** (NIST FIPS 204). The agent and reviewer verify it against a pinned
+provider key and, by default, refuse reports without it. The report nonce submitted on-chain is the hash of that
+signature, so the post-quantum signature is publicly committed without changing the deployed contract
+(`npx tsx --env-file=.env.aevum scripts/verify-pq-attestation.ts <invoiceId>`). Scope: evidence integrity only.
+Wallets, transactions and the contract's own check remain ECDSA; on-chain ML-DSA verification is roadmap work.
+Details and limits: [docs/SECURITY.md](docs/SECURITY.md#post-quantum-readiness-what-is-and-is-not-covered).
 
 ## Failures and recovery
 

@@ -42,6 +42,6 @@ ourselves, with method and date), and **unknown**. Re-verify before submission.
 ## Unknown / not yet verified
 
 - ECDSA `ecrecover` precompile behavior on this stack (expected standard; verified only by the Aevum smoke test once deployed).
-- Post-quantum transaction signing support: not verified. ProofPay reports are **ECDSA EIP-712** signatures. We make no post-quantum claim.
+- Post-quantum transaction signing support on Aevum: not verified. ProofPay reports carry ECDSA EIP-712 signatures (checked on-chain) **plus** an ML-DSA-65 attestation checked off-chain and committed on-chain via the report nonce. No on-chain PQ verification and no PQ wallets are claimed.
 - Whether sequencer blocks are ever reorged before L1 verification on this network (lag measured above; reorg frequency unknown). ProofPay reconciles reorgs either way.
 - Any working AA / session-key / x402 / ERC-8004 endpoint. Until documented working endpoints and contracts exist, ProofPay uses EOAs plus its **own contract-enforced agent grant**, which is *not* a QDay-native session key.
