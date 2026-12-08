@@ -31,15 +31,16 @@ ProofPay splits the money and the authority:
 - The **contract decides payment**: an authentic report inside the agreed range releases the principal; an authentic
   but adverse report (excursion, coverage gap, stale) goes to a **human reviewer**. Every funded state has a
   time-based exit, so funds are never stuck.
-- **Post-quantum readiness:** each report also carries an ML-DSA-65 (FIPS 204) signature that the agent and reviewer
-  verify against a pinned key; the on-chain report nonce commits to it.
+- **Post-quantum-signed evidence:** ProofPay adds post-quantum-signed evidence to agent payments, using ML-DSA-65 attestations linked to on-chain settlement. The agent and reviewer verify the ML-DSA-65 (FIPS 204) signature against a
+  pinned key and the on-chain report nonce commits to it. Wallets and the contract's own checks remain ECDSA, so this is
+  not "quantum-proof payments".
 
 ## Proof on Aevum testnet (all links in the README)
 
 | Scenario | Result |
 |----------|--------|
 | 1 Happy path (invoice #1) | Agent bought the report for 0.10 tUSD8, submitted it; 0.60 released to the supplier |
-| 2 Malicious instructions (invoice #2) | Labelled attack harness tried to pay an attacker: **reverted on-chain** `QuoteInvalid(2)`; agent ignored the injected notes and settled normally |
+| 2 Malicious instructions (invoice #2) | Labelled attack harness called our escrow with a quote naming an attacker as payee: **reverted on-chain** `QuoteInvalid(2)`; agent ignored the injected notes and settled normally |
 | 3 Revocation (invoice #3) | After the buyer revoked, an agent purchase with a valid quote **reverted** `Unauthorized` |
 | 4 Excursion → review (invoice #4) | Contract flagged "temperature excursion"; reviewer refunded the buyer |
 | 5 Post-quantum attestation (invoice #5) | Released; independent verifier confirms the on-chain nonce commits to a valid ML-DSA-65 signature |
@@ -69,7 +70,7 @@ Diagrams: [README](README.md#architecture), [docs/ARCHITECTURE.md](docs/ARCHITEC
 
 - Agent grants are ProofPay's own contract mechanism, not QDay-native session keys (no testnet AA endpoints were
   published). Pay-then-fetch, not x402.
-- The DEMO provider is operated by us; signed data proves who asserted it, not the physical shipment.
+- The DEMO provider is operated by us; a signed report attests to conditions on behalf of its signer, it does not prove the physical shipment.
 - Testnet scenarios 1–5 used the labelled rule-based agent; the free local LLM path is implemented and tested, but a
   full testnet run with it was limited by the development machine's memory.
 - Post-quantum coverage is evidence integrity only; wallets and on-chain checks remain ECDSA. No external audit.

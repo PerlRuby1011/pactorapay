@@ -914,7 +914,8 @@ function EvidencePanel({
       <p className="hint">Provider notes (untrusted third-party text, shown escaped):</p>
       <blockquote>{r.notes_untrusted}</blockquote>
       <p className="hint">
-        A signature proves who asserted the data, not the physical shipment conditions. Synthetic DEMO data.
+        A signed report attests to conditions on behalf of its signer; it does not prove the physical
+        shipment. Synthetic DEMO data.
       </p>
     </div>
   );

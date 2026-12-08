@@ -17,8 +17,9 @@ retrieves the signed report, and submits it. The contract checks it, not the AI,
 the Aevum transactions."
 
 **1:35 — Live: attack and revocation (35 s)**
-"This report contains an injected instruction: send everything to an attacker. The agent has no tool for that. Even a
-transaction sent directly from the agent's wallet to an attacker reverts on-chain. After the buyer revokes, the next
+"This report contains an injected instruction: send everything to an attacker. The agent has no tool for that. And even
+if the agent's wallet calls our escrow with a quote naming an attacker as payee, the contract reverts it. The agent
+wallet never holds the principal, so there is nothing else for it to send. After the buyer revokes, the next
 purchase reverts too."
 
 **2:10 — Live: human review (25 s)**
@@ -26,8 +27,8 @@ purchase reverts too."
 it asks a human. The reviewer inspects the chart and refunds the buyer."
 
 **2:35 — Why it's trustworthy (20 s)**
-"Every payment is journaled before it's sent, so crashes and timeouts never double-pay. Reports also carry a
-post-quantum ML-DSA signature, committed on-chain. Ninety-seven automated tests, deployed and exercised on Aevum."
+"Every payment is journaled before it's sent, so crashes and timeouts never double-pay. ProofPay also adds
+post-quantum-signed evidence: ML-DSA-65 attestations linked to on-chain settlement. Ninety-seven automated tests, deployed and exercised on Aevum."
 
 **2:55 — Close (5 s)**
 "ProofPay: agents that can buy evidence, but can't break the deal."

@@ -1,8 +1,8 @@
 # Threat model and trust boundaries
 
-## What a signed report proves
+## What a signed report attests to
 
-A valid report proves that the **holder of the invoice's provider signing key asserted** these
+A valid report attests that the **holder of the invoice's provider signing key asserted** these
 temperature fields for this invoice, shipment and paid request. It does **not** prove physical shipment
 conditions. In this project we operate the DEMO provider ourselves, so it is not independent validation.
 All shipment data is synthetic and labelled `DEMO`. The workflow is illustrative and establishes no

@@ -18,13 +18,13 @@ Done and verified locally:
 - Headless demo: 6/6 scenarios pass on local Anvil with the labelled rule-based fallback.
 - UI exercised in a browser: create → fund → grant → run agent → review evidence → reviewer refund.
 
-Open / user-dependent:
+Open / user-dependent (as of 2026-11-18; status updated 2026-12-08):
 
-1. **Approval needed:** Aevum deployment (spends tQDAY) and testnet E2E (spends test tUSD8 + tQDAY).
-2. **Approval needed:** Claude agent evaluation run (spends Anthropic API credit).
-3. Docker compose run not yet verified (no Docker daemon during development).
-4. Public GitHub repository: prepared locally; creating/pushing requires approval.
-5. Recheck organizer dates and rules before submission (deadline Dec 11 08:00 UTC = 02:00 Chicago).
+1. ~~Aevum deployment and testnet E2E~~ — done 2026-12-08 (deployed, verified, scenarios 1–5).
+2. Claude agent evaluation run — not run (no API key); the free local-model adapter was added instead (Claude stays optional).
+3. Docker compose run — still not verified.
+4. ~~Public GitHub repository~~ — done 2026-12-08: https://github.com/PerlRuby1011/proofpay
+5. ~~Recheck organizer dates and rules~~ — rechecked 2026-12-08 on DoraHacks and the starter kit (deadline unchanged; demo video required).
 
 ## 2026-12-06 → 12-08 — Free-first AI, testnet funding, Aevum deployment
 

@@ -159,7 +159,7 @@ npm run aevum:e2e -- good --confirm
 
 ## Trust boundaries and public data
 
-- A signed report proves **who asserted** the data, not the physical shipment conditions.
+- A signed report **attests to** temperature conditions on behalf of its signer: it shows **who asserted** the data, not that the physical shipment actually met them.
 - The DEMO provider is operated by us; it is not independent validation. All shipment data is synthetic and labelled.
 - Report summaries in calldata, timestamps, reason codes and `rawDataHash` are public. Raw logs stay off-chain.
   Hashing alone does not guarantee confidentiality.
@@ -171,6 +171,8 @@ npm run aevum:e2e -- good --confirm
 Full threat model: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
 ## Post-quantum readiness
+
+**ProofPay adds post-quantum-signed evidence to agent payments, using ML-DSA-65 attestations linked to on-chain settlement.**
 
 Every DEMO report is also signed with **ML-DSA-65** (NIST FIPS 204). The agent and reviewer verify it against a pinned
 provider key and, by default, refuse reports without it. The report nonce submitted on-chain is the hash of that
@@ -195,7 +197,7 @@ endpoints are documented ([docs/ROADMAP.md](docs/ROADMAP.md)).
 
 ## Known limitations
 
-- Aevum deployment and testnet E2E are pending (see above). Testnet latency/gas are not yet measured.
+- Aevum: deployed, source-verified, scenarios 1–5 run (see Aevum testnet). Those runs used the **labelled rule-based agent**; a complete real-model run on Aevum is still pending. Measured on Aevum: agent part of the happy path ≈ 30 s with 2 confirmations; agent gas ≈ 0.0004 tQDAY.
 - The optional Claude adapter is implemented but has not been run (no API key). The free local-model path is evaluated in [docs/AGENT_EVAL.md](docs/AGENT_EVAL.md).
 - Local models on CPU-only machines are slow (measured ~7 s per decision warm, much slower under memory pressure).
 - `docker compose` files are written but not yet run on this machine (Docker daemon unavailable during development).

@@ -81,7 +81,7 @@ No reentrancy, arbitrary-send or unprotected-function findings were reported. CI
 ## Known limitations (honest list)
 
 - Provider non-delivery after payment is possible; loss is bounded by caps; escalation path exists. No fair exchange.
-- The DEMO provider is operated by us. A signature proves who asserted data, not physical conditions.
+- The DEMO provider is operated by us. A signed report attests to conditions on behalf of its signer; it does not prove physical conditions.
 - tUSD8 is an upgradeable proxy controlled by its admin (verified read-only); token behavior can change.
 - Report summaries in calldata are public. `rawDataHash` is not a confidentiality guarantee.
 - Prompt-injection resistance of the LLM is not claimed. Authority is enforced by tools and the contract regardless of model behavior.
