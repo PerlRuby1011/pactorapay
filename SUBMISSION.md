@@ -1,0 +1,78 @@
+# ProofPay — Aevum Builder Challenge #1 submission
+
+_Draft for the DoraHacks "Submit Build" form. Fields marked TODO need the public repo URL / demo video URL._
+
+| Field | Value |
+|-------|-------|
+| Name | ProofPay |
+| Tagline | An AI purchasing agent buys missing shipment evidence within a small, separate budget, while the buyer's payment rules stay enforced on-chain. |
+| Track / tags | AI · Stablecoin · Payments · Post-Quantum |
+| Team | Solo |
+| GitHub | TODO (public repo URL) |
+| Demo video | TODO (3–5 min video URL) |
+| Network | QDay Aevum testnet (chain 44005), settlement in tUSD8 |
+| Contract | [`ProofPayEscrow` 0x9167f6ff969c79512ba683d46c7944f5c74f32f4](https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4) |
+
+## Problem
+
+A buyer owes a supplier for a refrigerated shipment, but only if a signed temperature report shows the goods stayed
+in range. The report is missing, so the invoice stalls while people chase documents. Handing the job to an AI agent
+is tempting, but an agent with a wallet is a liability: it can be prompt-injected, overspend, or pay the wrong party.
+
+## Solution
+
+ProofPay splits the money and the authority:
+
+- The **principal** sits in escrow and can only go to the fixed supplier (or back to the buyer). The agent cannot touch it.
+- A small, separate **evidence budget** is all the agent can spend, under an on-chain **grant**: allowed actions,
+  per-purchase cap, total cap, expiry, and a version the buyer bumps on **instant revocation**.
+- The agent can only pay the invoice's fixed provider, at a price the provider signed (EIP-712 quote bound to the
+  invoice, the agent and the grant version).
+- The **contract decides payment**: an authentic report inside the agreed range releases the principal; an authentic
+  but adverse report (excursion, coverage gap, stale) goes to a **human reviewer**. Every funded state has a
+  time-based exit, so funds are never stuck.
+- **Post-quantum readiness:** each report also carries an ML-DSA-65 (FIPS 204) signature that the agent and reviewer
+  verify against a pinned key; the on-chain report nonce commits to it.
+
+## Proof on Aevum testnet (all links in the README)
+
+| Scenario | Result |
+|----------|--------|
+| 1 Happy path (invoice #1) | Agent bought the report for 0.10 tUSD8, submitted it; 0.60 released to the supplier |
+| 2 Malicious instructions (invoice #2) | Labelled attack harness tried to pay an attacker: **reverted on-chain** `QuoteInvalid(2)`; agent ignored the injected notes and settled normally |
+| 3 Revocation (invoice #3) | After the buyer revoked, an agent purchase with a valid quote **reverted** `Unauthorized` |
+| 4 Excursion → review (invoice #4) | Contract flagged "temperature excursion"; reviewer refunded the buyer |
+| 5 Post-quantum attestation (invoice #5) | Released; independent verifier confirms the on-chain nonce commits to a valid ML-DSA-65 signature |
+
+Measured on Aevum: agent part of the happy path ≈ 30 s with 2 confirmations per transaction; agent gas ≈ 0.0004 tQDAY.
+
+## Architecture & workflows
+
+Solidity/Foundry escrow (non-upgradeable, Shanghai EVM as verified on Aevum) · TypeScript services with viem ·
+LangGraph workflow with durable SQLite checkpoints and a human-review pause · write-ahead transaction journal with
+crash/timeout/reorg reconciliation (no duplicate payments) · provider-neutral AI adapter (free local models by
+default, Claude optional, labelled no-AI fallback) · React + wagmi buyer/reviewer UI · DEMO evidence provider.
+Diagrams: [README](README.md#architecture), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
+[docs/STATE_TABLE.md](docs/STATE_TABLE.md).
+
+## Quality and safety evidence
+
+- 36 Foundry tests (unit, fuzz, invariants: solvency, money conservation, single settlement; hostile tokens).
+- 51 TypeScript tests incl. Anvil fault tests: crash before broadcast, timeout, dropped and replaced transactions,
+  simulated reorg, concurrent workers, provider access control, SSRF/redirect refusal, API session/CSRF, a hostile
+  scripted model, post-quantum tamper cases, and the Aevum 1,000-block log limit.
+- Slither: no high findings (triaged in docs/SECURITY.md). gitleaks + full-history secret scan in CI.
+
+## Honest limits
+
+- Agent grants are ProofPay's own contract mechanism, not QDay-native session keys (no testnet AA endpoints were
+  published). Pay-then-fetch, not x402.
+- The DEMO provider is operated by us; signed data proves who asserted it, not the physical shipment.
+- Testnet scenarios 1–5 used the labelled rule-based agent; the free local LLM path is implemented and tested, but a
+  full testnet run with it was limited by the development machine's memory.
+- Post-quantum coverage is evidence integrity only; wallets and on-chain checks remain ECDSA. No external audit.
+
+## Business
+
+Fee per resolved invoice or per evidence purchase, paid by buyers of temperature-sensitive goods on
+payment-on-evidence terms. Reusable module: `packages/proofpay-core` (ABI, EIP-712 types, schemas, reader, PQ verify).

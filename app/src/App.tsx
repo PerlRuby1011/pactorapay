@@ -706,7 +706,13 @@ function InvoiceScreen(props: {
                 </button>
               </>
             )}
-            {!isBuyer && !isReviewer && <p className="muted">Switch to the buyer or reviewer role to act.</p>}
+            {!isBuyer && !isReviewer && (
+              <p className="muted">
+                {cfg.mode === 'local'
+                  ? 'Switch to the buyer or reviewer role to act.'
+                  : 'Connect the buyer or reviewer wallet of this invoice to act.'}
+              </p>
+            )}
           </div>
           {cfg.demoAttacks && isBuyer && !terminal && (
             <div className="harness">

@@ -6,9 +6,8 @@ payment rules remain enforced on-chain.**
 Entry for the Aevum Builder Challenge #1 (QDay Aevum testnet, tUSD8). One shipment type (refrigerated), one DEMO
 evidence service, one AI agent, one invoice workflow.
 
-> **Status (2026-11-18):** the complete flow runs locally on Anvil with a MOCK token, and every test listed below passes.
-> **Aevum testnet:** `ProofPayEscrow` is deployed (see the Aevum table below; record in `deployments/aevum-testnet.json`).
-> Scenarios 1–4 have run on Aevum (links below), using the labelled no-AI fallback agent.
+> **Status (2026-12-08):** deployed on Aevum testnet and exercised with five scenarios (links below), including a
+> post-quantum-attested run. 36 contract tests and 51 TypeScript tests pass. Submission summary: [SUBMISSION.md](SUBMISSION.md).
 
 ## The problem in one paragraph
 

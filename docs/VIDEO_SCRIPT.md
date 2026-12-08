@@ -1,0 +1,34 @@
+# Demo video recording plan (required by DoraHacks; 3–5 min)
+
+Record with QuickTime (File → New Screen Recording) or any screen recorder, 1080p, microphone on.
+Narrate with [PITCH.md](PITCH.md). Keep the browser at 100% zoom and the explorer in a second tab.
+
+## Before recording (10 min)
+
+```bash
+npm run aevum:balances          # buyer ≥ 0.90 tUSD8 per scenario; all roles have tQDAY
+npm run aevum:verify            # 10/10 deployment checks
+npm run aevum:provider          # terminal 1: DEMO provider on testnet
+npm run aevum:app               # terminal 2: API on testnet
+PROOFPAY_API=http://127.0.0.1:8797 npm run ui   # terminal 3: UI
+```
+
+In the UI (Aevum mode) connect MetaMask with the **testnet-only** buyer and reviewer keys from `.env.aevum`
+(import them into a dedicated MetaMask profile used for nothing else).
+
+## Shot list
+
+| Time | Screen | Action |
+|------|--------|--------|
+| 0:00 | Title / README | One sentence: what ProofPay is |
+| 0:25 | UI, buyer | New invoice (DEMO-REEFER-GOOD): 0.60 principal, 0.30 budget, caps 0.10/0.30 → approve, create, fund, grant |
+| 0:55 | UI | Run agent; activity stream shows quote → purchase → report (post-quantum verified) → submit → paid |
+| 1:20 | Explorer | Open the purchase and release transactions |
+| 1:35 | UI | New invoice with DEMO-REEFER-INJECTION; harness "Try paying an attacker address" → reverted; run agent → settles normally |
+| 2:00 | UI | Revoke agent → "Try purchase as agent now" → reverted `Unauthorized` |
+| 2:15 | UI | DEMO-REEFER-EXCURSION → Needs human review; switch to reviewer → Inspect evidence (chart) → Refund buyer |
+| 2:40 | Terminal | `npx tsx --env-file=.env.aevum scripts/verify-pq-attestation.ts <id>` → PASS |
+| 2:55 | README | Test counts, honest limits, close |
+
+Backup if the live testnet is slow: show the recorded transactions in the README table and the local run
+(`npm run local:up` + `npm run demo`), and say which is which.
