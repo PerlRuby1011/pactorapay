@@ -1,0 +1,50 @@
+# Real local-model run — llama3.2:3b, scenario good (local Anvil, MOCK token)
+# 2026-12-08 05:29–05:47 UTC. Verbatim demo output, then the activity log (local times, CST) and the agent_runs row.
+
+agent model: openai-compatible:llama3.2:3b@127.0.0.1:11434 [REAL LLM TOOL USE] — AGENT_MODE=local-llm (llama3.2:3b at http://127.0.0.1:11434/v1)
+
+=== good ===
+        · [info] Local LLM llama3.2:3b chose list_missing_evidence
+        · [info] Local LLM llama3.2:3b chose get_quote
+        · [info] Signed quote received: 0.10 tUSD8 from the invoice’s fixed provider
+        · [info] Local LLM llama3.2:3b chose get_invoice
+        · [info] Local LLM llama3.2:3b chose list_missing_evidence
+        · [info] Local LLM llama3.2:3b chose purchase_evidence
+        · [pending] Paying 0.10 tUSD8 from the evidence budget…
+        · [success] Confirmed on-chain in block 36
+        · [info] Local LLM llama3.2:3b chose fetch_report
+        · [success] Signed report retrieved: 3.3 °C–5.7 °C
+        · [info] Local LLM llama3.2:3b chose fetch_report
+        · [info] Local LLM llama3.2:3b chose fetch_report
+        · [info] Local LLM llama3.2:3b chose fetch_report
+        · [info] Local LLM llama3.2:3b chose fetch_report
+        · [warning] Agent step/time budget reached; stopping safely.
+FAIL  good       invoice 7 EvidenceRequested; supplier +0.00; evidence spent 0.10; run=failed
+
+Summary:
+  FAIL good
+real 1050.27
+user 12.51
+sys 6.10
+exit 1
+
+--- activity log (app.db, invoice 7) ---
+2026-12-07 23:30:56|agent.decision|Local LLM llama3.2:3b chose list_missing_evidence
+2026-12-07 23:32:01|agent.decision|Local LLM llama3.2:3b chose get_quote
+2026-12-07 23:32:01|tool.get_quote|Signed quote received: 0.10 tUSD8 from the invoice’s fixed provider
+2026-12-07 23:33:06|agent.decision|Local LLM llama3.2:3b chose get_invoice
+2026-12-07 23:34:26|agent.decision|Local LLM llama3.2:3b chose list_missing_evidence
+2026-12-07 23:35:43|agent.decision|Local LLM llama3.2:3b chose purchase_evidence
+2026-12-07 23:35:43|tool.purchase_evidence|Paying 0.10 tUSD8 from the evidence budget…
+2026-12-07 23:35:44|chain.purchase_evidence.confirmed|Confirmed on-chain in block 36
+2026-12-07 23:37:45|agent.decision|Local LLM llama3.2:3b chose fetch_report
+2026-12-07 23:37:46|tool.fetch_report|Signed report retrieved: 3.3 °C–5.7 °C
+2026-12-07 23:39:11|agent.decision|Local LLM llama3.2:3b chose fetch_report
+2026-12-07 23:40:24|agent.decision|Local LLM llama3.2:3b chose fetch_report
+2026-12-07 23:43:36|agent.decision|Local LLM llama3.2:3b chose fetch_report
+2026-12-07 23:46:37|agent.decision|Local LLM llama3.2:3b chose fetch_report
+2026-12-07 23:46:37|agent.limit|Agent step/time budget reached; stopping safely.
+
+--- agent_runs ---
+thread_id|status|model|steps|llm_calls|input_tokens|output_tokens|wall_ms
+pp:31337:0xF1df816029534b047000126853e9bd21a966b3d6:7:1796707755727|failed|openai-compatible:llama3.2:3b@127.0.0.1:11434|10|10|26664|373|1042191
