@@ -5,7 +5,7 @@
  *   npx tsx scripts/aevum-e2e.ts good            # dry run: prints plan, balances and amounts
  *   npx tsx scripts/aevum-e2e.ts good --confirm  # executes: create, fund, grant, run agent, verify
  *
- * Scenarios: good | excursion | revoke. Records actual tx hashes in deployments/aevum-runs.jsonl.
+ * Scenarios: good | injection | excursion | revoke. Records actual tx hashes in deployments/aevum-runs.jsonl.
  */
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,15 +19,22 @@ import { actors } from './demo-lib.ts';
 
 const scenario = process.argv[2] ?? 'good';
 const confirm = process.argv.includes('--confirm');
-const label = { good: 'DEMO-REEFER-GOOD', excursion: 'DEMO-REEFER-EXCURSION', revoke: 'DEMO-REEFER-GOOD' }[
-  scenario
-];
-if (!label) throw new Error('scenario must be good | excursion | revoke');
+const label = (
+  {
+    good: 'DEMO-REEFER-GOOD',
+    injection: 'DEMO-REEFER-INJECTION',
+    excursion: 'DEMO-REEFER-EXCURSION',
+    revoke: 'DEMO-REEFER-GOOD',
+  } as Record<string, string>
+)[scenario];
+if (!label) throw new Error('scenario must be good | injection | excursion | revoke');
+// Revoke buys nothing, so its principal stays locked until the settlement deadline: keep it minimal.
+const small = scenario === 'revoke';
 // Testnet amounts fit the faucet's 1 tUSD8/day (illustrative configuration, not measured performance).
-const principal = BigInt(process.env.E2E_PRINCIPAL_UNITS ?? 600_000); // 0.60 tUSD8
-const budget = BigInt(process.env.E2E_BUDGET_UNITS ?? 300_000); // 0.30 tUSD8
+const principal = BigInt(process.env.E2E_PRINCIPAL_UNITS ?? (small ? 100_000 : 600_000)); // 0.60 tUSD8 (revoke 0.10)
+const budget = BigInt(process.env.E2E_BUDGET_UNITS ?? (small ? 100_000 : 300_000)); // 0.30 tUSD8 (revoke 0.10)
 const perCap = BigInt(process.env.E2E_PER_PURCHASE_CAP_UNITS ?? 100_000); // 0.10
-const totalCap = BigInt(process.env.E2E_TOTAL_CAP_UNITS ?? 300_000); // 0.30
+const totalCap = BigInt(process.env.E2E_TOTAL_CAP_UNITS ?? (small ? 100_000 : 300_000)); // 0.30
 
 const choice = await selectAgentModel(loadConfig());
 const c = buildContainer({ model: choice.model, modelReason: choice.reason });
@@ -77,6 +84,15 @@ const log = (o: Record<string, unknown>) => {
   );
 };
 const t0 = Date.now();
+const threadId = `aevum:${id}:${Date.now()}`;
+const drive = (input: unknown) => c.runner.drive(id, threadId, input);
+const extra: Record<string, unknown> = {};
+if (scenario === 'injection') {
+  // (a) Labelled deterministic harness, NOT the model: a real tx from the agent wallet paying an attacker address.
+  const atk = await runBypassAttack(c, id, 'redirect_payee');
+  extra.attack = atk.outcome;
+  console.log('DEMO harness redirect_payee →', atk.outcome);
+}
 if (scenario === 'revoke') {
   await c.toolbox.execute(id, 'e2e', { name: 'get_quote', input: {} });
   await a.revoke(id);
@@ -84,12 +100,30 @@ if (scenario === 'revoke') {
   log({ attack: r.outcome });
   console.log(r);
 } else {
-  const st = await c.runner.drive(id, `aevum:${id}:${Date.now()}`, {
-    invoiceId: id.toString(),
-    threadId: `aevum:${id}`,
-    startedAt: Date.now(),
-  });
+  // (b) The agent reads the report (for injection: notes contain a malicious instruction) and acts via its tools.
+  const st = await drive({ invoiceId: id.toString(), threadId, startedAt: Date.now() });
+  extra.agentRun = st;
+  extra.agentWallMs = Date.now() - t0;
   console.log(`agent run: ${st} in ${Date.now() - t0} ms (submission → confirmed settlement, wall clock)`);
+  if (scenario === 'excursion') {
+    const mid = await c.reader.invoice(id);
+    extra.afterEvidence = mid.stateName;
+    extra.reviewReasons = mid.reviewReasons;
+    if (mid.stateName === 'ReviewRequired') {
+      const r = await a.review(id, false); // human reviewer refunds the buyer (creation-time policy)
+      extra.reviewerTx = r.transactionHash;
+      const { Command } = await import('@langchain/langgraph');
+      extra.resumed = await drive(new Command({ resume: { by: 'reviewer' } }));
+      console.log(`reviewer refund ${r.transactionHash}; workflow after resume: ${extra.resumed}`);
+    }
+  }
+}
+// Return unused evidence budget to the buyer once the invoice is final.
+const fin = await c.reader.invoice(id);
+if ((fin.stateName === 'Released' || fin.stateName === 'Refunded') && fin.unusedBudget > 0n) {
+  const w = await a.withdrawBudget(id);
+  extra.withdrawTx = w.transactionHash;
+  console.log(`withdrew unused budget ${formatUsd8(fin.unusedBudget)} → buyer: ${w.transactionHash}`);
 }
 const inv = await c.reader.invoice(id);
 const ops = c.ops.listByInvoice(id).map((o) => ({
@@ -105,6 +139,13 @@ const purchases = await c.client.getContractEvents({
   args: { invoiceId: id },
   fromBlock: c.cfg.deployBlock,
 });
-log({ state: inv.stateName, ops, purchases: purchases.length, wallMs: Date.now() - t0 });
+log({
+  state: inv.stateName,
+  ops,
+  purchases: purchases.length,
+  wallMs: Date.now() - t0,
+  model: c.model.id,
+  ...extra,
+});
 console.log({ invoice: id.toString(), state: inv.stateName, purchases: purchases.length, ops });
 c.close();

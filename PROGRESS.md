@@ -35,13 +35,14 @@ Open / user-dependent:
   (1 tQDAY + 5 tUSD8); the web faucet rejected addresses without mainnet funds (asked organizers on DoraHacks).
 - `ProofPayEscrow` deployed to Aevum: `0x9167f6ff969c79512ba683d46c7944f5c74f32f4` (block 5166477); 10/10 on-chain
   verification checks pass.
-- Scenario 1 (happy path) on Aevum: invoice #1 Released, one purchase, links in README.
+- Scenarios 1–4 on Aevum (2026-12-08): happy path Released; injection harness reverted `QuoteInvalid(2)` and the
+  invoice settled normally; revoke → `Unauthorized`; excursion → review → reviewer refund. Links in README.
 
 ## Milestones
 
 | Target | Date | Status |
 |--------|------|--------|
-| Working Aevum MVP | Dec 4 | Local MVP done; testnet pending approval |
+| Working Aevum MVP | Dec 4 | Done Dec 8 (deployed + scenarios 1–4 on testnet) |
 | Polish & rehearsal | Dec 5–9 | — |
 | Internal submission | Dec 10 | — |
 | Official deadline | Dec 11 02:00 CT / 08:00 UTC | — |
