@@ -10,5 +10,11 @@
   "deployBlockHash": "0x199c7ade18a7dd46ade961089fbcb04096db30c5026cf3d9e07704add0f28f92",
   "gasUsed": "3519907",
   "deployedAt": "2026-12-08T04:03:02.000Z",
-  "explorer": "https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4"
+  "explorer": "https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4",
+  "sourceVerification": {
+    "explorer": "blockscout",
+    "status": "verified (partial match: no metadata hash by design)",
+    "verifiedAt": "2026-12-08T05:14:20Z",
+    "command": "forge verify-contract <escrow> src/ProofPayEscrow.sol:ProofPayEscrow --chain-id 44005 --verifier blockscout --verifier-url https://explorer-test.qday.info/api/ --compiler-version 0.8.28 --constructor-args <abi-encoded token, pauser>"
+  }
 }

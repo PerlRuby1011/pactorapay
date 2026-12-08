@@ -11,7 +11,7 @@ _Draft for the DoraHacks "Submit Build" form. The demo video URL is still TODO._
 | GitHub | https://github.com/PerlRuby1011/proofpay |
 | Demo video | TODO (3–5 min video URL) |
 | Network | QDay Aevum testnet (chain 44005), settlement in tUSD8 |
-| Contract | [`ProofPayEscrow` 0x9167f6ff969c79512ba683d46c7944f5c74f32f4](https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4) |
+| Contract | [`ProofPayEscrow` 0x9167f6ff969c79512ba683d46c7944f5c74f32f4](https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4) — source verified on the Aevum explorer |
 
 ## Problem
 
