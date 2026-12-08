@@ -31,7 +31,8 @@
     "aevum:deploy": "tsx --env-file=.env.aevum scripts/deploy-aevum.ts",
     "aevum:e2e": "tsx --env-file=.env.aevum scripts/aevum-e2e.ts",
     "aevum:balances": "tsx --env-file=.env.aevum scripts/aevum-balances.ts",
-    "aevum:recycle": "tsx --env-file=.env.aevum scripts/aevum-recycle.ts"
+    "aevum:recycle": "tsx --env-file=.env.aevum scripts/aevum-recycle.ts",
+    "aevum:gas": "tsx --env-file=.env.aevum scripts/aevum-distribute-gas.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.4.0",
