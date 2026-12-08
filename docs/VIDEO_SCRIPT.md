@@ -9,7 +9,7 @@ Narrate with [PITCH.md](PITCH.md). Keep the browser at 100% zoom and the explore
 npm run aevum:balances          # buyer ≥ 0.90 tUSD8 per scenario; all roles have tQDAY
 npm run aevum:verify            # 10/10 deployment checks
 npm run aevum:provider          # terminal 1: DEMO provider on testnet
-AGENT_MODE=rule npm run aevum:app   # terminal 2: API on testnet (rule agent: local models did not complete, see AGENT_EVAL)
+AGENT_MODE=rule npm run aevum:app   # terminal 2: API on testnet (rule agent for live takes: qwen3:4b works but needs minutes per run, see AGENT_EVAL)
 PROOFPAY_API=http://127.0.0.1:8797 npm run ui   # terminal 3: UI
 ```
 
