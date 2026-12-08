@@ -102,6 +102,15 @@ for (const s of scenarios) {
     const st = await runAgent(c, id);
     const mid = await c.reader.invoice(id);
     const release = s === 'gap';
+    if (mid.stateName !== 'ReviewRequired') {
+      printLog(c, id);
+      check(
+        s,
+        false,
+        `run=${st}; expected ReviewRequired after evidence, got ${mid.stateName}; reviewer step skipped`,
+      );
+      continue;
+    }
     await a.review(id, release); // human reviewer decides on-chain (gap: release; excursion: refund)
     c.runner.resume(id, 'reviewer');
     await new Promise((r) => setTimeout(r, 1500));

@@ -4,7 +4,13 @@ import { readFileSync, statSync } from 'node:fs';
 
 const files = execSync('git ls-files', { encoding: 'utf8' }).split('\n').filter(Boolean);
 const skip = [/^contracts\/lib\//, /package-lock\.json$/, /bytecode\.ts$/, /\.(png|jpg|ico|svg)$/];
-const forbiddenPaths = [/(^|\/)\.env$/, /local-mnemonic\.txt$/, /local\.json$/, /\.db(-wal|-shm)?$/];
+const forbiddenPaths = [
+  /(^|\/)\.env$/,
+  /(^|\/)\.env\.(?!example$)[^/]+$/,
+  /local-mnemonic\.txt$/,
+  /local\.json$/,
+  /\.db(-wal|-shm)?$/,
+];
 const rules = [
   {
     name: 'EVM private key assignment',

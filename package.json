@@ -26,7 +26,11 @@
     "app:server": "tsx services/app/main.ts",
     "ui": "npm run -w app dev",
     "verify:platform": "node scripts/verify-platform.mjs",
-    "db:backup": "tsx scripts/db-backup.ts"
+    "db:backup": "tsx scripts/db-backup.ts",
+    "aevum:keys": "tsx scripts/gen-testnet-keys.ts",
+    "aevum:deploy": "tsx --env-file=.env.aevum scripts/deploy-aevum.ts",
+    "aevum:e2e": "tsx --env-file=.env.aevum scripts/aevum-e2e.ts",
+    "aevum:balances": "tsx --env-file=.env.aevum scripts/aevum-balances.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.4.0",
