@@ -9,7 +9,7 @@ import {
   writeContract,
 } from '@wagmi/core';
 import { Action, Policy, TimeoutOutcome, labelId, mockUsd8Abi, proofPayEscrowAbi } from '@proofpay/core';
-import { api, type ActivityEvent, type AppConfig, type InvoiceDetail, type Shipment } from './api.ts';
+import { api, onBusy, type ActivityEvent, type AppConfig, type InvoiceDetail, type Shipment } from './api.ts';
 import { LOCAL_ROLES, type LocalRole } from './wagmi.ts';
 import { relative, short, tempC, toUnits, usd8, when } from './format.ts';
 
@@ -47,6 +47,13 @@ export function App({
   const [creating, setCreating] = useState(false);
   const [txs, setTxs] = useState<TxState[]>([]);
   const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState<{ message: string; retryInSec: number } | null>(null);
+  useEffect(() => {
+    const off = onBusy(setBusy);
+    return () => {
+      off();
+    };
+  }, []);
 
   const refreshList = useCallback(
     () =>
@@ -171,6 +178,11 @@ export function App({
         </div>
       </header>
       {cfg.warning && <div className="banner">{cfg.warning} Shipment data is synthetic (DEMO).</div>}
+      {busy && (
+        <div className="banner" role="status" aria-live="polite">
+          {busy.message} Retrying in {busy.retryInSec} s…
+        </div>
+      )}
       {err && (
         <div className="banner error" onClick={() => setErr(null)}>
           {err}
@@ -622,6 +634,17 @@ function InvoiceScreen(props: {
 
         <section className="card">
           <h3>Actions</h3>
+          {d.run?.status === 'queued' && (d.run.queuePosition ?? 0) > 0 && (
+            <p className="hint" role="status">
+              Agent run is in the waiting room: position {d.run.queuePosition}. It starts automatically when
+              capacity frees up.
+            </p>
+          )}
+          {d.run?.status === 'running' && (
+            <p className="hint" role="status">
+              Agent is working on this invoice…
+            </p>
+          )}
           <p className="hint" title={cfg.agentModelReason}>
             Agent: <strong>{cfg.agentModelKind === 'llm' ? 'AI model' : 'No-AI fallback'}</strong> —{' '}
             {cfg.agentModelReason}

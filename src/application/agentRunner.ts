@@ -19,6 +19,14 @@ export interface RunnerDeps {
   model: AgentModel;
   scope: string; // chainId:escrow — namespaces thread IDs and leases
   log: Logger;
+  /** Waiting room: max workflows executing at once (local LLMs are CPU-bound). Extra runs queue FIFO. */
+  maxConcurrent?: number;
+}
+
+interface QueuedRun {
+  invoiceId: bigint;
+  threadId: string;
+  input: unknown;
 }
 
 /**
@@ -27,7 +35,50 @@ export interface RunnerDeps {
  */
 export class AgentRunner {
   private owner = `worker-${randomUUID()}`;
-  constructor(private d: RunnerDeps) {}
+  private active = 0;
+  private waiting: QueuedRun[] = [];
+  private maxConcurrent: number;
+  constructor(private d: RunnerDeps) {
+    this.maxConcurrent = Math.max(1, d.maxConcurrent ?? Number(process.env.AGENT_MAX_CONCURRENT ?? 2));
+  }
+
+  /** Number of runs waiting for a slot. */
+  queueDepth() {
+    return this.waiting.length;
+  }
+
+  /** 1-based position in the waiting room, 0 when running or not queued. */
+  queuePosition(threadId: string) {
+    const i = this.waiting.findIndex((q) => q.threadId === threadId);
+    return i < 0 ? 0 : i + 1;
+  }
+
+  /** Admits a run now if a slot is free, otherwise queues it (FIFO). Status stays 'queued' in the DB meanwhile. */
+  private enqueue(run: QueuedRun): number {
+    if (this.active < this.maxConcurrent) {
+      this.launch(run);
+      return 0;
+    }
+    this.waiting.push(run);
+    const position = this.waiting.length;
+    this.d.activity.append({
+      invoiceId: run.invoiceId,
+      threadId: run.threadId,
+      kind: 'workflow.waiting_room',
+      level: 'pending',
+      message: `Agent capacity is in use; this run is in the waiting room (position ${position}).`,
+    });
+    return position;
+  }
+
+  private launch(run: QueuedRun) {
+    this.active++;
+    void this.drive(run.invoiceId, run.threadId, run.input).finally(() => {
+      this.active--;
+      const next = this.waiting.shift();
+      if (next) this.launch(next);
+    });
+  }
 
   private leaseKey(invoiceId: bigint) {
     return `invoice:${this.d.scope}:${invoiceId}`;
@@ -48,7 +99,7 @@ export class AgentRunner {
   }
 
   /** Starts a new run (or continues the existing active one). Returns immediately with the thread ID. */
-  start(invoiceId: bigint): { threadId: string; started: boolean; reason?: string } {
+  start(invoiceId: bigint): { threadId: string; started: boolean; reason?: string; queuePosition?: number } {
     const active = this.currentRun(invoiceId);
     if (active && (active.status === 'running' || active.status === 'queued'))
       return { threadId: active.thread_id, started: false, reason: 'already running' };
@@ -60,19 +111,19 @@ export class AgentRunner {
         "INSERT INTO agent_runs (thread_id, invoice_id, status, model, started_at) VALUES (?, ?, 'queued', ?, ?)",
       )
       .run(threadId, invoiceId.toString(), this.d.model.id, Date.now());
-    void this.drive(invoiceId, threadId, {
-      invoiceId: invoiceId.toString(),
+    const queuePosition = this.enqueue({
+      invoiceId,
       threadId,
-      startedAt: Date.now(),
+      input: { invoiceId: invoiceId.toString(), threadId, startedAt: Date.now() },
     });
-    return { threadId, started: true };
+    return { threadId, started: true, queuePosition };
   }
 
   /** Resumes a run paused for review. The decision itself is on-chain; the graph rereads state. */
   resume(invoiceId: bigint, by: string): { threadId: string | null; resumed: boolean } {
     const run = this.currentRun(invoiceId);
     if (!run || run.status !== 'awaiting_review') return { threadId: run?.thread_id ?? null, resumed: false };
-    void this.drive(invoiceId, run.thread_id, new Command({ resume: { by } }));
+    this.enqueue({ invoiceId, threadId: run.thread_id, input: new Command({ resume: { by } }) });
     return { threadId: run.thread_id, resumed: true };
   }
 
@@ -194,7 +245,7 @@ export class AgentRunner {
         snap.next.length > 0 || snap.values?.invoiceId
           ? null
           : { invoiceId: r.invoice_id, threadId: r.thread_id, startedAt: Date.now() };
-      void this.drive(invoiceId, r.thread_id, input);
+      this.enqueue({ invoiceId, threadId: r.thread_id, input });
     }
     return { reconciled: open.length, resumed: runs.length };
   }

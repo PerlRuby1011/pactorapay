@@ -11,6 +11,11 @@ import { bindScope, openDb } from '../../src/adapters/db/sqlite.ts';
 import { chainFor } from '../../src/adapters/chain/chains.ts';
 import { logger } from '../../src/logger.ts';
 import { DemoProvider, ProviderError } from './provider.ts';
+import {
+  RATE,
+  registerAdmissionControl,
+  registerSecurityHeaders,
+} from '../../src/adapters/http/hardening.ts';
 
 export async function buildProviderServer(opts: { cfg?: Config; dataDir?: string } = {}) {
   const cfg = opts.cfg ?? loadConfig();
@@ -44,6 +49,12 @@ export async function buildProviderServer(opts: { cfg?: Config; dataDir?: string
     trustProxy: false,
   });
   await app.register(rateLimit, { max: 60, timeWindow: '1 minute' });
+  registerSecurityHeaders(app);
+  registerAdmissionControl(app, {
+    maxInFlight: Number(process.env.PROVIDER_MAX_IN_FLIGHT ?? 32),
+    retryAfterSec: 2,
+    exempt: (req) => req.url === '/health' || req.url === '/ready',
+  });
 
   app.setErrorHandler((err, _req, reply) => {
     if (err instanceof ProviderError)
@@ -79,7 +90,7 @@ export async function buildProviderServer(opts: { cfg?: Config; dataDir?: string
   const QuoteQ = z
     .object({ invoiceId: z.string().regex(/^\d{1,30}$/), agent: z.string().regex(/^0x[0-9a-fA-F]{40}$/) })
     .strict();
-  app.get('/quote', async (req) => {
+  app.get('/quote', { config: RATE.providerQuote }, async (req) => {
     const q = QuoteQ.parse(req.query);
     return provider.quote(BigInt(q.invoiceId), getAddress(q.agent));
   });
@@ -93,7 +104,7 @@ export async function buildProviderServer(opts: { cfg?: Config; dataDir?: string
       signature: z.string().regex(/^0x[0-9a-fA-F]{130}$/),
     })
     .strict();
-  app.get('/report', async (req) => {
+  app.get('/report', { config: RATE.providerReport }, async (req) => {
     const q = ReportQ.parse(req.query);
     return provider.report({
       invoiceId: BigInt(q.invoiceId),

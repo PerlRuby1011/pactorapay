@@ -19,6 +19,14 @@ import type { StoredReport } from '../../src/domain/types.ts';
 import { runBypassAttack } from '../../src/application/demoAttacks.ts';
 import { buildContainer, type Container } from '../../src/application/container.ts';
 import { getEventsChunked } from '../../src/adapters/chain/logs.ts';
+import {
+  API_SECURITY_HEADERS,
+  ConnectionLimiter,
+  RATE,
+  TtlCache,
+  registerAdmissionControl,
+  registerSecurityHeaders,
+} from '../../src/adapters/http/hardening.ts';
 import { explorerAddr, explorerTx, loadConfig } from '../../src/config.ts';
 import { selectAgentModel } from '../../src/application/modelSelection.ts';
 import { loadShipments } from '../provider/fixtures.ts';
@@ -49,8 +57,23 @@ function pqStatusFor(cfg: Container['cfg'], r: StoredReport) {
 export async function buildAppServer(c: Container = buildContainer()) {
   const { cfg, db, reader, activity, runner, ops, evidence, client } = c;
   const pqStatus = (r: StoredReport) => pqStatusFor(cfg, r);
-  const app = Fastify({ loggerInstance: c.log, bodyLimit: 16 * 1024 });
+  const app = Fastify({ loggerInstance: c.log, bodyLimit: 16 * 1024, connectionTimeout: 30_000 });
+  // Global per-IP ceiling; stricter per-route limits below (RATE.*).
   await app.register(rateLimit, { max: 240, timeWindow: '1 minute' });
+  registerSecurityHeaders(app);
+  // Waiting room: bounded concurrent requests; overflow gets 503 + Retry-After (UI retries automatically).
+  const admission = registerAdmissionControl(app, {
+    maxInFlight: Number(process.env.APP_MAX_IN_FLIGHT ?? 64),
+    retryAfterSec: 2,
+    exempt: (req) => req.url === '/health' || req.url === '/ready' || /\/events(\?|$)/.test(req.url),
+  });
+  const streams = new ConnectionLimiter(
+    Number(process.env.SSE_MAX_PER_CLIENT ?? 5),
+    Number(process.env.SSE_MAX_TOTAL ?? 200),
+  );
+  // Chain-heavy reads are cached briefly with single-flight so bursts cost one RPC round trip.
+  const listCache = new TtlCache<unknown>(3_000);
+  const detailCache = new TtlCache<unknown>(1_500);
 
   // ---- origin / CSRF guard for state-changing requests (UI is served same-origin via the Vite proxy)
   app.addHook('onRequest', async (req, reply) => {
@@ -85,7 +108,7 @@ export async function buildAppServer(c: Container = buildContainer()) {
     return s;
   };
 
-  app.post('/api/auth/challenge', async (req) => {
+  app.post('/api/auth/challenge', { config: RATE.auth }, async (req) => {
     const { address } = z
       .object({ address: z.string().regex(/^0x[0-9a-fA-F]{40}$/) })
       .strict()
@@ -111,7 +134,7 @@ export async function buildAppServer(c: Container = buildContainer()) {
     };
   });
 
-  app.post('/api/auth/verify', async (req, reply) => {
+  app.post('/api/auth/verify', { config: RATE.auth }, async (req, reply) => {
     const b = z
       .object({
         address: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
@@ -197,7 +220,12 @@ export async function buildAppServer(c: Container = buildContainer()) {
     })),
   );
 
-  app.get('/health', async () => ({ ok: true }));
+  app.get('/health', async () => ({
+    ok: true,
+    inFlight: admission.inFlight(),
+    streams: streams.size,
+    agentQueue: runner.queueDepth(),
+  }));
   app.get('/ready', async (_req, reply) => {
     try {
       const id = await client.getChainId();
@@ -212,24 +240,30 @@ export async function buildAppServer(c: Container = buildContainer()) {
   // ---- invoices
   const idParam = z.object({ id: z.string().regex(/^\d{1,20}$/) });
 
-  app.get('/api/invoices', async () => {
-    const n = await reader.invoiceCount();
-    const ids: bigint[] = [];
-    for (let i = n; i >= 1n && ids.length < 50; i--) ids.push(i);
-    const views = await Promise.all(ids.map((i) => reader.invoice(i)));
-    return json(
-      views.map((v) => ({
-        id: v.id,
-        state: v.stateName,
-        buyer: v.buyer,
-        principal: formatUsd8(v.terms.principal),
-        shipmentId: v.terms.shipmentId,
-      })),
-    );
+  app.get('/api/invoices', { config: RATE.chainList }, async () =>
+    listCache.get('invoices', async () => {
+      const n = await reader.invoiceCount();
+      const ids: bigint[] = [];
+      for (let i = n; i >= 1n && ids.length < 50; i--) ids.push(i);
+      const views = await Promise.all(ids.map((i) => reader.invoice(i)));
+      return json(
+        views.map((v) => ({
+          id: v.id,
+          state: v.stateName,
+          buyer: v.buyer,
+          principal: formatUsd8(v.terms.principal),
+          shipmentId: v.terms.shipmentId,
+        })),
+      );
+    }),
+  );
+
+  app.get('/api/invoices/:id', { config: RATE.chainDetail }, async (req) => {
+    const id = BigInt(idParam.parse(req.params).id);
+    return detailCache.get(`invoice:${id}`, () => invoiceDetail(id));
   });
 
-  app.get('/api/invoices/:id', async (req) => {
-    const id = BigInt(idParam.parse(req.params).id);
+  const invoiceDetail = async (id: bigint) => {
     const inv = await reader.invoice(id);
     const [block, reviewDeadline, finalizedBlock] = await Promise.all([
       client.getBlock(),
@@ -300,7 +334,10 @@ export async function buildAppServer(c: Container = buildContainer()) {
       operations: opList,
       reports,
       latestQuote: evidence.latestQuote(id),
-      run: runner.currentRun(id) ?? null,
+      run: (() => {
+        const r = runner.currentRun(id);
+        return r ? { ...r, queuePosition: runner.queuePosition(r.thread_id) } : null;
+      })(),
       runs: runner.runStats(id),
       final: fin
         ? {
@@ -313,7 +350,7 @@ export async function buildAppServer(c: Container = buildContainer()) {
         : null,
       links: { escrow: explorerAddr(cfg, cfg.escrow) },
     });
-  });
+  };
 
   app.get('/api/invoices/:id/activity', async (req) => {
     const id = BigInt(idParam.parse(req.params).id);
@@ -322,9 +359,17 @@ export async function buildAppServer(c: Container = buildContainer()) {
   });
 
   // Server-sent events: backlog + live activity for one invoice.
-  app.get('/api/invoices/:id/events', (req, reply) => {
+  app.get('/api/invoices/:id/events', { config: RATE.stream }, (req, reply) => {
     const id = BigInt(idParam.parse(req.params).id);
+    const release = streams.tryAcquire(req.ip);
+    if (!release) {
+      reply.header('retry-after', '10');
+      return reply
+        .code(429)
+        .send({ error: 'too_many_streams', message: 'Too many live connections; retry shortly.' });
+    }
     reply.raw.writeHead(200, {
+      ...API_SECURITY_HEADERS,
       'content-type': 'text/event-stream',
       'cache-control': 'no-cache',
       connection: 'keep-alive',
@@ -339,11 +384,12 @@ export async function buildAppServer(c: Container = buildContainer()) {
     req.raw.on('close', () => {
       unsub();
       clearInterval(ping);
+      release();
     });
   });
 
   // Full report for human review (buyer or reviewer only).
-  app.get('/api/invoices/:id/reports/:requestId', async (req, reply) => {
+  app.get('/api/invoices/:id/reports/:requestId', { config: RATE.report }, async (req, reply) => {
     const s = requireSession(req, reply);
     if (!s) return;
     const p = z
@@ -364,7 +410,7 @@ export async function buildAppServer(c: Container = buildContainer()) {
     });
   });
 
-  app.post('/api/invoices/:id/agent/run', async (req, reply) => {
+  app.post('/api/invoices/:id/agent/run', { config: RATE.agent }, async (req, reply) => {
     const s = requireSession(req, reply);
     if (!s) return;
     const id = BigInt(idParam.parse(req.params).id);
@@ -374,7 +420,7 @@ export async function buildAppServer(c: Container = buildContainer()) {
     return runner.start(id);
   });
 
-  app.post('/api/invoices/:id/agent/resume', async (req, reply) => {
+  app.post('/api/invoices/:id/agent/resume', { config: RATE.agent }, async (req, reply) => {
     const s = requireSession(req, reply);
     if (!s) return;
     const id = BigInt(idParam.parse(req.params).id);
@@ -385,7 +431,7 @@ export async function buildAppServer(c: Container = buildContainer()) {
   });
 
   // ---- DEMO attack harness. Deterministic; bypasses off-chain guards on purpose to show the contract rejects.
-  app.post('/api/invoices/:id/demo/bypass', async (req, reply) => {
+  app.post('/api/invoices/:id/demo/bypass', { config: RATE.attack }, async (req, reply) => {
     if (!(cfg.mode === 'local' || process.env.DEMO_ATTACKS === '1'))
       return reply.code(404).send({ error: 'disabled' });
     const s = requireSession(req, reply);

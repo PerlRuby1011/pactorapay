@@ -36,12 +36,39 @@ export interface ActivityEvent {
 
 let csrf: string | null = null;
 
-async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** Waiting-room notices: the server answered "busy" (503) or "slow down" (429); the UI shows a banner and retries. */
+type BusyListener = (notice: { message: string; retryInSec: number } | null) => void;
+const busyListeners = new Set<BusyListener>();
+export const onBusy = (fn: BusyListener) => {
+  busyListeners.add(fn);
+  return () => busyListeners.delete(fn);
+};
+const notifyBusy = (n: Parameters<BusyListener>[0]) => busyListeners.forEach((fn) => fn(n));
+const MAX_WAITING_ROOM_RETRIES = 4;
+
+async function req<T>(path: string, init: RequestInit = {}, attempt = 0): Promise<T> {
   const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
   if (init.body) headers['content-type'] = 'application/json';
   if (init.method && init.method !== 'GET' && csrf) headers['x-csrf-token'] = csrf;
   const r = await fetch(path, { ...init, headers, credentials: 'same-origin' });
   const body = await r.json().catch(() => ({}));
+  if ((r.status === 503 || r.status === 429) && attempt < MAX_WAITING_ROOM_RETRIES) {
+    const retryInSec = Math.min(
+      30,
+      Number(r.headers.get('retry-after') ?? (body as { retryAfterSec?: number }).retryAfterSec ?? 2) *
+        (attempt + 1),
+    );
+    notifyBusy({
+      message:
+        r.status === 503
+          ? 'The server is busy — you are in the waiting room.'
+          : 'Too many requests — slowing down.',
+      retryInSec,
+    });
+    await new Promise((res) => setTimeout(res, retryInSec * 1000));
+    notifyBusy(null);
+    return req<T>(path, init, attempt + 1);
+  }
   if (!r.ok)
     throw new Error(
       (body as { message?: string; error?: string }).message ??
@@ -87,10 +114,13 @@ export const api = {
     return v.address;
   },
   runAgent: (id: string) =>
-    req<{ threadId: string; started: boolean; reason?: string }>(`/api/invoices/${id}/agent/run`, {
-      method: 'POST',
-      body: '{}',
-    }),
+    req<{ threadId: string; started: boolean; reason?: string; queuePosition?: number }>(
+      `/api/invoices/${id}/agent/run`,
+      {
+        method: 'POST',
+        body: '{}',
+      },
+    ),
   resumeAgent: (id: string) =>
     req<{ resumed: boolean }>(`/api/invoices/${id}/agent/resume`, { method: 'POST', body: '{}' }),
   attack: (id: string, attack: 'redirect_payee' | 'after_revoke') =>
@@ -164,7 +194,7 @@ export interface InvoiceDetail {
     rawDataHash: string;
   }[];
   latestQuote: { requestId: string; quote: { price: string } } | null;
-  run: { thread_id: string; status: string; model: string } | null;
+  run: { thread_id: string; status: string; model: string; queuePosition?: number } | null;
   final: { kind: string; amount: string; reason: string; txHash: string; explorer: string | null } | null;
   links: { escrow: string | null };
 }

@@ -24,6 +24,27 @@ analyzer triage. Threats and trust boundaries: [THREAT_MODEL.md](THREAT_MODEL.md
 | Repo | `.env` ignored; `.env.example`; gitleaks (CI, full history) + `scripts/scan-secrets.mjs --history`; logger redaction | CI; audit 2026-12-06: no secrets in tracked files or any commit, runtime key files 0600 and ignored, services bound to 127.0.0.1 |
 | API | `/api/config` carries no key material | `integration.test.ts` |
 
+## Abuse resistance: rate limits, waiting rooms, cross-site protections
+
+| Concern | Control | Tested in |
+|---------|---------|-----------|
+| Request floods (per client) | `@fastify/rate-limit` per IP: global 240/min (app) / 60/min (provider), plus stricter per-route limits: sign-in 20/min, agent run/resume 10/min, attack harness 5/min, invoice list 30/min, detail 120/min, reports 30/min, live stream opens 20/min, provider quote 20/min, report 30/min (`src/adapters/http/hardening.ts` `RATE`) | `hardening.test.ts` (21st sign-in → 429) |
+| Overload (all clients) | **API waiting room**: at most `APP_MAX_IN_FLIGHT` (64) concurrent requests (provider 32); overflow gets `503` + `Retry-After`; the UI shows "you are in the waiting room" and retries with backoff | `hardening.test.ts` (503 + Retry-After, recovery) |
+| Expensive agent work | **Agent waiting room**: at most `AGENT_MAX_CONCURRENT` (2) workflows run at once; extra runs wait FIFO (status `queued`, position shown in UI, resumed after restart) | `hardening.test.ts` (capacity 1 → position 1, both settle) |
+| Held-open connections | Live activity stream capped per client (`SSE_MAX_PER_CLIENT` 5) and in total (`SSE_MAX_TOTAL` 200) → `429` + `Retry-After` | `hardening.test.ts` |
+| RPC amplification | Chain-heavy reads cached 1.5–3 s with single-flight (a burst costs one RPC round trip); log scans chunked and cached incrementally | `hardening.test.ts`, `logs.test.ts` |
+| Large payloads | Body limits 16 KB (app) / 8 KB (provider); response caps 512 KB (provider client) / 1 MB (LLM client); timeouts on every outbound call | earlier suites |
+| CSRF | SameSite=Strict HttpOnly session cookie + `x-csrf-token` + origin allowlist | `integration.test.ts` |
+| XSS | React escaping only (no raw HTML anywhere); untrusted provider notes rendered as text; strict CSP | code review, CSP check |
+| Clickjacking | `frame-ancestors 'none'` + `X-Frame-Options: DENY` on UI and API | `hardening.test.ts`, header check |
+| Cross-origin reads | No CORS enabled (UI is same-origin via proxy); `Cross-Origin-Resource-Policy: same-origin` | — |
+| Other headers | `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cache-Control: no-store` on API | `hardening.test.ts` |
+
+**Not claimed:** protection against volumetric / distributed DDoS. These controls protect a single instance from
+abusive or bursty clients; a public deployment needs network-level protection (CDN, WAF, upstream rate limiting)
+in front. The UI dev server allows `'unsafe-inline'` scripts for React's development refresh; a production build
+served statically can drop it.
+
 ## Post-quantum readiness (what is and is not covered)
 
 | Item | Status |

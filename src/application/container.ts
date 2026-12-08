@@ -30,6 +30,8 @@ export function buildContainer(
     model?: AgentModel;
     modelReason?: string;
     receiptTimeoutMs?: number;
+    /** Waiting room capacity for concurrent agent runs (default AGENT_MAX_CONCURRENT or 2). */
+    maxConcurrentRuns?: number;
   } = {},
 ) {
   const cfg = opts.cfg ?? loadConfig();
@@ -106,6 +108,7 @@ export function buildContainer(
   const checkpointer = SqliteSaver.fromConnString(join(dataDir, 'checkpoints.db'));
   const graph = buildAgentGraph({ toolbox, model, activity, checkpointer });
   const runner = new AgentRunner({
+    maxConcurrent: opts.maxConcurrentRuns,
     db,
     leases,
     activity,
