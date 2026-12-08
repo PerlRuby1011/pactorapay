@@ -5,6 +5,7 @@
 import { createPublicClient, getAddress, http } from 'viem';
 import { describeReasons, formatUsd8, proofPayEscrowAbi, proofPayReader } from '@proofpay/core';
 import { aevumTestnet } from '../src/adapters/chain/chains.ts';
+import { getEventsChunked } from '../src/adapters/chain/logs.ts';
 
 const id = BigInt(process.argv[2] ?? '1');
 const escrow = getAddress(process.env.ESCROW_ADDRESS!);
@@ -18,7 +19,16 @@ console.log(
   `invoice ${id}: ${inv.stateName}  principal ${formatUsd8(inv.terms.principal)}  budget ${formatUsd8(inv.budgetDeposited)} spent ${formatUsd8(inv.budgetSpent)} unused ${formatUsd8(inv.unusedBudget)}`,
 );
 if (inv.reviewReasons) console.log(`  review reasons: ${describeReasons(inv.reviewReasons).join('; ')}`);
-const logs = await client.getContractEvents({ address: escrow, abi: proofPayEscrowAbi, fromBlock });
+const logs = (await getEventsChunked(
+  client as never,
+  { address: escrow, abi: proofPayEscrowAbi },
+  fromBlock,
+)) as unknown as {
+  args: Record<string, unknown>;
+  eventName: string;
+  blockNumber: bigint;
+  transactionHash: string;
+}[];
 for (const l of logs) {
   const args = l.args as Record<string, unknown>;
   if (args.invoiceId !== id) continue;

@@ -34,6 +34,7 @@ ourselves, with method and date), and **unknown**. Re-verify before submission.
 | Block tags `safe`, `finalized` | `eth_getBlockByNumber` | accepted |
 | Gas price | `eth_gasPrice` | `0x3b9aca00` (1 gwei) at time of check |
 | Block interval | timestamps of head vs head−100 (2026-11-19 00:59 UTC) | ~1.02 s |
+| `eth_getLogs` range limit | error returned during a testnet run (2026-12-08) | **max 1,000 blocks** per request (~17 min at ~1 s blocks); ProofPay reads logs in ≤1,000-block windows (`src/adapters/chain/logs.ts`) |
 | Finality lag | `finalized` vs `latest` block timestamps (same check) | ~4,400 blocks / ~4,426 s (~74 min); `safe` = `finalized` |
 
 **Consequences:** contracts compile with `evm_version = "shanghai"`; no transient-storage

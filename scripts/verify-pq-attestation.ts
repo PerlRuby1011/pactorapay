@@ -18,6 +18,7 @@ import { DATA_DIR, loadConfig } from '../src/config.ts';
 import { chainFor } from '../src/adapters/chain/chains.ts';
 import { openDb } from '../src/adapters/db/sqlite.ts';
 import { SqliteEvidenceRepository } from '../src/adapters/db/repositories.ts';
+import { getEventsChunked } from '../src/adapters/chain/logs.ts';
 import { join } from 'node:path';
 
 const id = BigInt(process.argv[2] ?? '1');
@@ -27,17 +28,15 @@ const client = createPublicClient({ chain: chainFor(cfg), transport: http(cfg.rp
 const db = openDb(join(DATA_DIR, 'app.db'));
 const evidence = new SqliteEvidenceRepository(db);
 
-const logs = await client.getContractEvents({
-  address: cfg.escrow,
-  abi: proofPayEscrowAbi,
-  eventName: 'EvidenceSubmitted',
-  args: { invoiceId: id },
-  fromBlock: cfg.deployBlock,
-});
+const logs = await getEventsChunked(
+  client,
+  { address: cfg.escrow, abi: proofPayEscrowAbi, eventName: 'EvidenceSubmitted', args: { invoiceId: id } },
+  cfg.deployBlock,
+);
 if (logs.length === 0) console.log(`invoice ${id}: no submitted evidence`);
 let allOk = logs.length > 0;
 for (const l of logs) {
-  const tx = await client.getTransaction({ hash: l.transactionHash });
+  const tx = await client.getTransaction({ hash: l.transactionHash! });
   const call = decodeFunctionData({ abi: proofPayEscrowAbi, data: tx.input });
   if (call.functionName !== 'submitEvidence') continue;
   const onchain = call.args[1] as TemperatureReport;

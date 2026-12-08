@@ -16,9 +16,13 @@ import { runBypassAttack } from '../src/application/demoAttacks.ts';
 import { ROOT, loadConfig } from '../src/config.ts';
 import { selectAgentModel } from '../src/application/modelSelection.ts';
 import { actors } from './demo-lib.ts';
+import { getEventsChunked } from '../src/adapters/chain/logs.ts';
 
 const scenario = process.argv[2] ?? 'good';
 const confirm = process.argv.includes('--confirm');
+// --invoice <id>: continue an existing funded invoice instead of creating (and funding) a new one.
+const resumeIdx = process.argv.indexOf('--invoice');
+const resumeId = resumeIdx > 0 ? BigInt(process.argv[resumeIdx + 1]!) : null;
 const label = (
   {
     good: 'DEMO-REEFER-GOOD',
@@ -58,7 +62,7 @@ console.log(`  agent ${c.agent.address} (model ${c.model.id} — ${c.modelReason
 const gasOf = (addr: `0x${string}`) => c.client.getBalance({ address: addr });
 const problems: string[] = [];
 const buyerUsd = await bal(a.buyer.account.address);
-if (buyerUsd < principal + budget)
+if (resumeId === null && buyerUsd < principal + budget)
   problems.push(`buyer holds ${formatUsd8(buyerUsd)} tUSD8 but needs ${formatUsd8(principal + budget)}`);
 for (const [role, addr] of [
   ['buyer', a.buyer.account.address],
@@ -75,7 +79,9 @@ if (!confirm) {
   process.exit(0);
 }
 
-const id = await a.createFundedInvoice(label, { principal, budget, perCap, totalCap });
+const id = resumeId ?? (await a.createFundedInvoice(label, { principal, budget, perCap, totalCap }));
+if (resumeId !== null)
+  console.log(`resuming existing invoice ${id} (${(await c.reader.invoice(id)).stateName})`);
 const log = (o: Record<string, unknown>) => {
   mkdirSync(join(ROOT, 'deployments'), { recursive: true });
   appendFileSync(
@@ -132,13 +138,11 @@ const ops = c.ops.listByInvoice(id).map((o) => ({
   txHash: o.txHash,
   explorer: o.txHash ? `${c.cfg.explorerUrl}/tx/${o.txHash}` : null,
 }));
-const purchases = await c.client.getContractEvents({
-  address: c.cfg.escrow,
-  abi: proofPayEscrowAbi,
-  eventName: 'EvidencePurchased',
-  args: { invoiceId: id },
-  fromBlock: c.cfg.deployBlock,
-});
+const purchases = await getEventsChunked(
+  c.client,
+  { address: c.cfg.escrow, abi: proofPayEscrowAbi, eventName: 'EvidencePurchased', args: { invoiceId: id } },
+  c.cfg.deployBlock,
+);
 log({
   state: inv.stateName,
   ops,

@@ -28,6 +28,7 @@ import {
   type TemperatureReport,
 } from '@proofpay/core';
 import type { DB } from '../../src/adapters/db/sqlite.ts';
+import { getEventsChunked } from '../../src/adapters/chain/logs.ts';
 import { generateReadings, shipmentById, type DemoShipment } from './fixtures.ts';
 
 export const PROVIDER_MIGRATION = `
@@ -165,14 +166,21 @@ export class DemoProvider {
         'payment_not_confirmed',
         `payment not found at confirmed block ${confirmedBlock}`,
       );
-    const logs = await this.d.client.getContractEvents({
-      address: this.d.escrow,
-      abi: proofPayEscrowAbi,
-      eventName: 'EvidencePurchased',
-      args: { requestId: args.requestId },
-      fromBlock: this.d.deployBlock,
-      toBlock: confirmedBlock,
-    });
+    const logs = (await getEventsChunked(
+      this.d.client,
+      {
+        address: this.d.escrow,
+        abi: proofPayEscrowAbi,
+        eventName: 'EvidencePurchased',
+        args: { requestId: args.requestId },
+      },
+      this.d.deployBlock,
+      confirmedBlock,
+    )) as unknown as {
+      args: { invoiceId?: bigint; provider?: Address; price?: bigint; agent?: Address };
+      transactionHash: Hex;
+      blockHash: Hex;
+    }[];
     const ev = logs.find(
       (l) =>
         l.args.invoiceId === args.invoiceId &&

@@ -38,6 +38,10 @@ Open / user-dependent:
 - Scenarios 1–4 on Aevum (2026-12-08): happy path Released; injection harness reverted `QuoteInvalid(2)` and the
   invoice settled normally; revoke → `Unauthorized`; excursion → review → reviewer refund. Links in README.
 
+- Post-quantum: ML-DSA-65 report attestation (no contract change); invoice #5 on Aevum released with a verified
+  attestation and an independently verified on-chain commitment.
+- Found and fixed: Aevum RPC caps `eth_getLogs` at 1,000 blocks; all log reads are now chunked (+ test).
+
 ## Milestones
 
 | Target | Date | Status |

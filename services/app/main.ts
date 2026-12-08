@@ -18,6 +18,7 @@ import {
 import type { StoredReport } from '../../src/domain/types.ts';
 import { runBypassAttack } from '../../src/application/demoAttacks.ts';
 import { buildContainer, type Container } from '../../src/application/container.ts';
+import { getEventsChunked } from '../../src/adapters/chain/logs.ts';
 import { explorerAddr, explorerTx, loadConfig } from '../../src/config.ts';
 import { selectAgentModel } from '../../src/application/modelSelection.ts';
 import { loadShipments } from '../provider/fixtures.ts';
@@ -262,20 +263,24 @@ export async function buildAppServer(c: Container = buildContainer()) {
       fetchedAt: r.fetchedAt,
       postQuantum: pqStatus(r).status,
     }));
-    const finalEvents = await client.getContractEvents({
-      address: cfg.escrow,
-      abi: proofPayEscrowAbi,
-      eventName: 'Released',
-      args: { invoiceId: id },
-      fromBlock: cfg.deployBlock,
-    });
-    const refundEvents = await client.getContractEvents({
-      address: cfg.escrow,
-      abi: proofPayEscrowAbi,
-      eventName: 'Refunded',
-      args: { invoiceId: id },
-      fromBlock: cfg.deployBlock,
-    });
+    const finalEvents = (await getEventsChunked(
+      client,
+      { address: cfg.escrow, abi: proofPayEscrowAbi, eventName: 'Released', args: { invoiceId: id } },
+      cfg.deployBlock,
+    )) as unknown as {
+      eventName: string;
+      transactionHash: Hex;
+      args: { amount: bigint; finalReason: number };
+    }[];
+    const refundEvents = (await getEventsChunked(
+      client,
+      { address: cfg.escrow, abi: proofPayEscrowAbi, eventName: 'Refunded', args: { invoiceId: id } },
+      cfg.deployBlock,
+    )) as unknown as {
+      eventName: string;
+      transactionHash: Hex;
+      args: { amount: bigint; finalReason: number };
+    }[];
     const fin = finalEvents[0] ?? refundEvents[0];
     return json({
       invoice: inv,

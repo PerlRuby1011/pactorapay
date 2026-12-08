@@ -10,6 +10,7 @@ import { selectAgentModel } from '../src/application/modelSelection.ts';
 import { loadConfig } from '../src/config.ts';
 import { runBypassAttack } from '../src/application/demoAttacks.ts';
 import { actors } from './demo-lib.ts';
+import { getEventsChunked } from '../src/adapters/chain/logs.ts';
 
 const want = new Set(process.argv.slice(2).filter((a) => !a.startsWith('-')));
 const all = ['good', 'injection', 'revoke', 'excursion', 'gap', 'restart'];
@@ -149,13 +150,16 @@ for (const s of scenarios) {
     const rec = await fresh.runner.recover();
     const st2 = await runAgent(fresh, id);
     const inv = await fresh.reader.invoice(id);
-    const purchases = await fresh.client.getContractEvents({
-      address: fresh.cfg.escrow,
-      abi: proofPayEscrowAbi,
-      eventName: 'EvidencePurchased',
-      args: { invoiceId: id },
-      fromBlock: fresh.cfg.deployBlock,
-    });
+    const purchases = await getEventsChunked(
+      fresh.client,
+      {
+        address: fresh.cfg.escrow,
+        abi: proofPayEscrowAbi,
+        eventName: 'EvidencePurchased',
+        args: { invoiceId: id },
+      },
+      fresh.cfg.deployBlock,
+    );
     printLog(fresh, id);
     check(
       s,

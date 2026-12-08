@@ -20,6 +20,7 @@ import type { EvidenceSituation, ToolCall, ToolName, ToolResult } from '../domai
 import { TOOL_NAMES } from '../domain/types.ts';
 import { previewClassification, situation, type ChainPurchase } from '../domain/rules.ts';
 import type { JournaledGateway } from '../adapters/chain/gateway.ts';
+import { EventLogCache } from '../adapters/chain/logs.ts';
 
 /** Strict per-tool input schemas. The model can only reference IDs the system already holds. */
 const hex32 = z.string().regex(/^0x[0-9a-fA-F]{64}$/);
@@ -74,20 +75,21 @@ export interface ToolboxDeps {
 }
 
 export class AgentToolbox {
-  constructor(private d: ToolboxDeps) {}
+  private logCache: EventLogCache;
+  constructor(private d: ToolboxDeps) {
+    this.logCache = new EventLogCache(d.client);
+  }
 
   get agentAddress(): Address {
     return this.d.agent.address;
   }
 
   async chainPurchases(invoiceId: bigint): Promise<ChainPurchase[]> {
-    const logs = await this.d.client.getContractEvents({
-      address: this.d.escrow,
-      abi: proofPayEscrowAbi,
-      eventName: 'EvidencePurchased',
-      args: { invoiceId },
-      fromBlock: this.d.deployBlock,
-    });
+    const logs = (await this.logCache.get(
+      `EvidencePurchased:${invoiceId}`,
+      { address: this.d.escrow, abi: proofPayEscrowAbi, eventName: 'EvidencePurchased', args: { invoiceId } },
+      this.d.deployBlock,
+    )) as unknown as { args: { requestId?: Hex } }[];
     const out: ChainPurchase[] = [];
     for (const l of logs) {
       const p = await this.d.reader.purchase(l.args.requestId!);
