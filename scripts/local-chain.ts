@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createPublicClient, createWalletClient, http, type Hex, type PublicClient } from 'viem';
 import { english, generateMnemonic, mnemonicToAccount, privateKeyToAccount } from 'viem/accounts';
@@ -136,6 +136,11 @@ export async function deployLocal(
   };
 }
 
+/** Wipes LOCAL runtime data only. Testnet journals (`aevum-*` subdirectories) are never touched. */
 export function resetRuntime() {
-  rmSync(DATA_DIR, { recursive: true, force: true });
+  if (!existsSync(DATA_DIR)) return;
+  for (const name of readdirSync(DATA_DIR)) {
+    if (name.startsWith('aevum-')) continue;
+    rmSync(join(DATA_DIR, name), { recursive: true, force: true });
+  }
 }

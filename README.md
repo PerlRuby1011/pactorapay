@@ -60,7 +60,7 @@ AGENT_MODE=rule npm run local:up
 AGENT_MODE=rule npm run demo
 ```
 
-Reset vs resume: `npm run local:up -- --reset` wipes `data/runtime/`; plain `npm run local:up` resumes the persisted
+Reset vs resume: `npm run local:up -- --reset` wipes local runtime data in `data/runtime/` (testnet journals in `data/runtime/aevum-*` are kept); plain `npm run local:up` resumes the persisted
 chain state, journal and checkpoints. Docker alternative: `docker compose up --build` (see note under Known limitations).
 
 Clean-clone check (2026-12-08, macOS, Node 22.22.2, Foundry 1.9.0, fresh `git clone` of `1199f00` from GitHub):

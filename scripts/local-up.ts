@@ -1,7 +1,7 @@
 /**
  * Local stack launcher (no paid keys, no Aevum credentials):
  *   npm run local:up            resume: reuse persisted chain state, journal and checkpoints
- *   npm run local:up -- --reset wipe data/runtime and start fresh
+ *   npm run local:up -- --reset wipe local runtime data (keeps data/runtime/aevum-*) and start fresh
  *   flags: --no-ui  --chain-only
  */
 import { spawn, type ChildProcess } from 'node:child_process';
