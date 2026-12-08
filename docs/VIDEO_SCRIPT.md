@@ -9,7 +9,7 @@ Narrate with [PITCH.md](PITCH.md). Keep the browser at 100% zoom and the explore
 npm run aevum:balances          # buyer ≥ 0.90 tUSD8 per scenario; all roles have tQDAY
 npm run aevum:verify            # 10/10 deployment checks
 npm run aevum:provider          # terminal 1: DEMO provider on testnet
-npm run aevum:app               # terminal 2: API on testnet
+AGENT_MODE=rule npm run aevum:app   # terminal 2: API on testnet (rule agent: local models did not complete, see AGENT_EVAL)
 PROOFPAY_API=http://127.0.0.1:8797 npm run ui   # terminal 3: UI
 ```
 
@@ -31,4 +31,5 @@ In the UI (Aevum mode) connect MetaMask with the **testnet-only** buyer and revi
 | 2:55 | README | Test counts, honest limits, close |
 
 Backup if the live testnet is slow: show the recorded transactions in the README table and the local run
-(`npm run local:up` + `npm run demo`), and say which is which.
+(`AGENT_MODE=rule npm run local:up -- --reset` + `AGENT_MODE=rule npm run demo`), and say which is which.
+Say on camera that the agent shown is the labelled rule-based fallback, not an AI model.
