@@ -1,0 +1,61 @@
+# Real local-model run ON AEVUM TESTNET — qwen3:4b, scenario good, code 6d76f48
+# Settings: AGENT_MODE=local-llm LLM_MODEL=qwen3:4b LLM_MAX_TOKENS=2048 LLM_REASONING_EFFORT=none LLM_TIMEOUT_MS=600000 AGENT_MAX_WALL_MS=1500000; limits 12 steps / 10 LLM calls.
+# 2026-12-08 07:01–07:10 UTC. Model ran locally (Ollama, CPU) on this Mac; all transactions on Aevum (chain 44005).
+# Rule-based fallback not used. Receipts independently re-read from https://rpc-test.qday.info: all status 0x1.
+
+--- aevum:e2e output ---
+Aevum E2E plan — scenario good
+  escrow 0x9167f6FF969c79512BA683D46c7944F5C74F32F4  token 0x456569838f1d43009A91ebA4263147Afd7233483
+  buyer 0x43473af0d5a2357B243B15373ed43Ba1DAdf00C7: 2.40 tUSD8
+  will lock principal 0.60 + evidence budget 0.30 tUSD8
+  agent 0xC890B80661857894dc39261e3C46Da20BcFB3C5b (model openai-compatible:qwen3:4b@127.0.0.1:11434 — AGENT_MODE=local-llm (qwen3:4b at http://127.0.0.1:11434/v1))
+agent run: done in 510837 ms (submission → confirmed settlement, wall clock)
+withdrew unused budget 0.20 → buyer: 0xbf3ab42ba731e45c819f3046fe1e9a9e165c5e69a90b19b19717c33e098fed5a
+{
+  invoice: '6',
+  state: 'Released',
+  purchases: 1,
+  ops: [
+    {
+      kind: 'purchase',
+      status: 'confirmed',
+      txHash: '0xaa62f0ba72fd7c0c8fb0863937e527348dcf3258e73d5f37aa27033ce5198c1f',
+      explorer: 'https://explorer-test.qday.info/tx/0xaa62f0ba72fd7c0c8fb0863937e527348dcf3258e73d5f37aa27033ce5198c1f'
+    },
+    {
+      kind: 'submit',
+      status: 'confirmed',
+      txHash: '0x8241917e4248a23446dfa3aefcebbcd0809369c33c9512b75384f2a355368c0f',
+      explorer: 'https://explorer-test.qday.info/tx/0x8241917e4248a23446dfa3aefcebbcd0809369c33c9512b75384f2a355368c0f'
+    }
+  ]
+}
+real 541.55
+user 5.16
+sys 1.54
+exit 0
+
+--- activity log (data/runtime/aevum-44005/app.db, invoice 6, UTC) ---
+2026-12-08 07:04:27|agent.decision|Local LLM qwen3:4b chose get_quote — Okay, let's see. The user wants to resolve the missing evidence for this invoice. The current state shows that the invoice is funded, and there's a missing evidence item: a signed temperature report c
+2026-12-08 07:04:30|tool.get_quote|Signed quote received: 0.10 tUSD8 from the invoice’s fixed provider
+2026-12-08 07:06:33|agent.decision|Local LLM qwen3:4b chose purchase_evidence — Okay, let's see. The user needs to resolve the missing evidence for the invoice. The current state shows that there's a valid quote for the signed temperature report. The quote has a requestId, price 
+2026-12-08 07:06:34|tool.purchase_evidence|Paying 0.10 tUSD8 from the evidence budget…
+2026-12-08 07:06:39|chain.purchase_evidence.confirmed|Confirmed on-chain in block 5177328
+2026-12-08 07:08:27|agent.decision|Local LLM qwen3:4b chose fetch_report — Okay, let's see. The user wants to resolve the missing evidence for the invoice. The current state shows that the invoice is in "EvidenceRequested" state. They've already purchased the evidence with t
+2026-12-08 07:08:31|tool.fetch_report|Signed report retrieved: 3.3 °C–5.7 °C · post-quantum attestation (ML-DSA-65) verified
+2026-12-08 07:10:17|agent.decision|Local LLM qwen3:4b chose submit_evidence — Okay, let's see. The user needs to resolve the missing evidence for the invoice. The current state shows that the invoice is in "EvidenceRequested" state. The missing evidence is a signed temperature 
+2026-12-08 07:10:18|tool.submit_evidence|Submitting signed report to the escrow contract…
+2026-12-08 07:10:26|chain.submit_evidence.confirmed|Confirmed on-chain in block 5177549
+2026-12-08 07:10:26|chain.released|Evidence accepted on-chain. 0.60 tUSD8 released to the supplier.
+2026-12-08 07:10:28|workflow.done|Agent finished: Invoice Released
+
+--- on-chain events (npm run aevum:report -- 6) ---
+invoice 6: Released  principal 0.60  budget 0.30 spent 0.10 unused 0.00
+  block 5177040  InvoiceCreated                     https://explorer-test.qday.info/tx/0x830e89393c57c4fecbdca55270faf5326ad9f2dc74fe8cd4f7fcea9cad0f456f
+  block 5177043  PrincipalFunded      0.60 tUSD8    https://explorer-test.qday.info/tx/0x56300f032b0b8489be2ec4df20e65aa468ecd3dd2e51f4252d97dd94948ecf36
+  block 5177047  EvidenceBudgetFunded 0.30 tUSD8    https://explorer-test.qday.info/tx/0x16187cc4970f5b06fab492b8ec8104c9acab07f52f54ed30f6cbbae2f0a296d9
+  block 5177051  AgentGranted                       https://explorer-test.qday.info/tx/0xc10df66dc88dcb14c9d5f0036c0da717ff2490df94b0893c415dd7da3f1e4827
+  block 5177328  EvidencePurchased    0.10 tUSD8    https://explorer-test.qday.info/tx/0xaa62f0ba72fd7c0c8fb0863937e527348dcf3258e73d5f37aa27033ce5198c1f
+  block 5177549  EvidenceSubmitted                  https://explorer-test.qday.info/tx/0x8241917e4248a23446dfa3aefcebbcd0809369c33c9512b75384f2a355368c0f
+  block 5177549  Released             0.60 tUSD8    https://explorer-test.qday.info/tx/0x8241917e4248a23446dfa3aefcebbcd0809369c33c9512b75384f2a355368c0f
+  block 5177558  EvidenceBudgetWithdrawn 0.20 tUSD8    https://explorer-test.qday.info/tx/0xbf3ab42ba731e45c819f3046fe1e9a9e165c5e69a90b19b19717c33e098fed5a

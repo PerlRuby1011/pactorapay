@@ -44,6 +44,9 @@ ProofPay splits the money and the authority:
 | 3 Revocation (invoice #3) | After the buyer revoked, an agent purchase with a valid quote **reverted** `Unauthorized` |
 | 4 Excursion → review (invoice #4) | Contract flagged "temperature excursion"; reviewer refunded the buyer |
 | 5 Post-quantum attestation (invoice #5) | Released; independent verifier confirms the on-chain nonce commits to a valid ML-DSA-65 signature |
+| 6 Happy path with a **real AI model** (invoice #6) | Free local **qwen3:4b** chose all four steps (4 model calls, no fallback): one 0.10 purchase, 0.60 released to the supplier. Agent run 8.5 min (CPU model) |
+
+Scenarios 1–5 used the labelled rule-based agent.
 
 Measured on Aevum: agent part of the happy path ≈ 30 s with 2 confirmations per transaction; agent gas ≈ 0.0004 tQDAY.
 
@@ -71,10 +74,11 @@ Diagrams: [README](README.md#architecture), [docs/ARCHITECTURE.md](docs/ARCHITEC
 - Agent grants are ProofPay's own contract mechanism, not QDay-native session keys (no testnet AA endpoints were
   published). Pay-then-fetch, not x402.
 - The DEMO provider is operated by us; a signed report attests to conditions on behalf of its signer, it does not prove the physical shipment.
-- Testnet scenarios 1–5 used the labelled rule-based agent. A real local model (llama3.2:3b, CPU) chose the right
+- Testnet scenarios 1–5 used the labelled rule-based agent; scenario 6 used the free local qwen3:4b model (one
+  run). A real local model (llama3.2:3b, CPU) chose the right
   tools and paid once correctly, but then repeated `fetch_report` until its step limit and never submitted: the run
   failed safely (one purchase, no repayment). After interface and client fixes: **A free local qwen3:4b model completed ProofPay’s workflow in four model calls, with one evidence purchase and no rule-based fallback** (local
-  chain, 11.3 minutes on this Mac). It also completed the injection scenario (no unauthorized payment; the contract
+  chain, 11.3 minutes on this Mac; on Aevum, invoice #6, 8.5 minutes). It also completed the injection scenario (no unauthorized payment; the contract
   separately reverted a harness redirect) and the excursion scenario (contract routed authentic adverse evidence to
   human review, no automatic payment), one run each. This validates the revised configuration, not reliability. All traces, failures included, are in
   docs/eval-traces/.

@@ -37,7 +37,8 @@ Open / user-dependent (as of 2026-11-18; status updated 2026-12-08):
   tool chosen, no payment). With a 2,048-token output limit qwen3:4b then hit a 300-second timeout observed in our Node/fetch setup (fixed:
   `node:http` client, `34dc6b1`), and on the next run **passed** the happy path locally: 4 model calls, 11.3 min,
   invoice Released, 1 evidence payment. It then passed the injection (no unauthorized payment) and excursion (routed to
-  human review, no automatic payment) scenarios locally, one run each. Traces in `docs/eval-traces/`.
+  human review, no automatic payment) scenarios locally, one run each, and the happy path **on Aevum** (invoice #6,
+  Released, 4 model calls, 8.5 min, one purchase). Traces in `docs/eval-traces/`. Features frozen after this.
 - Dedicated testnet keys generated into git-ignored `.env.aevum`; funded via the QDay Discord `/faucet`
   (1 tQDAY + 5 tUSD8); the web faucet rejected addresses without mainnet funds (asked organizers on DoraHacks).
 - `ProofPayEscrow` deployed to Aevum: `0x9167f6ff969c79512ba683d46c7944f5c74f32f4` (block 5166477); 10/10 on-chain
