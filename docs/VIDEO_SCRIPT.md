@@ -36,7 +36,7 @@ Say on camera that the agent shown is the labelled rule-based fallback, not an A
 
 ## Showing the real AI model (qwen3:4b)
 
-A free local qwen3:4b model completed ProofPay’s workflow in four model calls, with one evidence purchase and no rule-based fallback — but it took **11.3 minutes on this Mac** (about 2.5–3 min per call). Do not show it as if live. Use a
+A free local qwen3:4b model completed ProofPay’s workflow in four model calls, with one evidence purchase and no rule-based fallback — but the local happy path took **11.3 minutes on this Mac** (the Aevum happy path, invoice #6, took 8.5 minutes) (about 2.5–3 min per call). Do not show it as if live. Use a
 clearly labelled **accelerated** clip with elapsed time on screen, e.g. caption "qwen3:4b, local, CPU — sped up ×20,
 real elapsed time shown" and keep a clock or the activity timestamps visible. Then cut back to the rule-based agent
 for the live-speed parts and say which agent is on screen.

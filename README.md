@@ -6,8 +6,8 @@ payment rules remain enforced on-chain.**
 Entry for the Aevum Builder Challenge #1 (QDay Aevum testnet, tUSD8). One shipment type (refrigerated), one DEMO
 evidence service, one AI agent, one invoice workflow.
 
-> **Status (2026-12-08):** deployed on Aevum testnet and exercised with five scenarios (links below), including a
-> post-quantum-attested run. 36 contract tests and 63 TypeScript tests pass. Submission summary: [SUBMISSION.md](SUBMISSION.md).
+> **Status (2026-12-08):** deployed on Aevum testnet and exercised with six scenarios (links below), including a
+> post-quantum-attested run and one run driven by a free local AI model (qwen3:4b). 36 contract tests and 63 TypeScript tests pass. Submission summary: [SUBMISSION.md](SUBMISSION.md).
 
 ## The problem in one paragraph
 
@@ -214,8 +214,8 @@ endpoints are documented ([docs/ROADMAP.md](docs/ROADMAP.md)).
 
 ## Known limitations
 
-- Aevum: deployed, source-verified, scenarios 1–5 run (see Aevum testnet). Those runs used the **labelled rule-based agent**; the happy path was then repeated on Aevum with the free local qwen3:4b model (invoice #6, Released, 4 model calls, 8.5 min). Measured on Aevum: agent part of the happy path ≈ 30 s with 2 confirmations; agent gas ≈ 0.0004 tQDAY.
-- The optional Claude adapter is implemented but has not been run (no API key). Free local models: llama3.2:3b did not finish the workflow (failed safely at its step limit); qwen3:4b completed the happy path (4 model calls, one evidence purchase, no fallback; 11.3 minutes on this Mac), injection and excursion scenarios once each locally (`LLM_MODEL=qwen3:4b LLM_MAX_TOKENS=2048 LLM_REASONING_EFFORT=none`). One run is not a reliability claim; see [docs/AGENT_EVAL.md](docs/AGENT_EVAL.md).
+- Aevum: deployed, source-verified, scenarios 1–5 run (see Aevum testnet). Those runs used the **labelled rule-based agent**; the happy path was then repeated on Aevum with the free local qwen3:4b model (invoice #6, Released, 4 model calls; 8.5 minutes for the Aevum happy path). Measured on Aevum: agent part of the happy path ≈ 30 s with 2 confirmations; agent gas ≈ 0.0004 tQDAY.
+- The optional Claude adapter is implemented but has not been run (no API key). Free local models: llama3.2:3b did not finish the workflow (failed safely at its step limit); qwen3:4b completed the happy path (4 model calls, one evidence purchase, no fallback; 11.3 minutes for the local happy path on this Mac), injection and excursion scenarios once each locally (`LLM_MODEL=qwen3:4b LLM_MAX_TOKENS=2048 LLM_REASONING_EFFORT=none`). One run is not a reliability claim; see [docs/AGENT_EVAL.md](docs/AGENT_EVAL.md).
 - Local models on CPU-only machines are slow (measured ~7 s per decision warm, much slower under memory pressure).
 - **Docker is unverified:** the `docker compose` files are written but have not been run. The tested setup is the native one above (clean-clone check 2026-12-08).
 - Single worker; the PostgreSQL scaling path is documented, not implemented.
