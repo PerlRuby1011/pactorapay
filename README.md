@@ -49,11 +49,26 @@ Switch to **reviewer** for review decisions. Headless run of all scenarios (in a
 npm run demo              # good, injection, revoke, excursion, gap, restart
 ```
 
+**Which agent runs.** The default `AGENT_MODE=auto` uses a free local model if an OpenAI-compatible endpoint
+(default Ollama at `127.0.0.1:11434`) serves `LLM_MODEL` (default `llama3.2:3b`); otherwise it uses the labelled
+rule-based fallback. The local models we tried did **not** complete the workflow (see
+[docs/AGENT_EVAL.md](docs/AGENT_EVAL.md)) and are slow on CPU, so if you have Ollama with that model installed and
+want the reproducible run, force the fallback for both the stack and the demo:
+
+```bash
+AGENT_MODE=rule npm run local:up
+AGENT_MODE=rule npm run demo
+```
+
 Reset vs resume: `npm run local:up -- --reset` wipes `data/runtime/`; plain `npm run local:up` resumes the persisted
 chain state, journal and checkpoints. Docker alternative: `docker compose up --build` (see note under Known limitations).
 
-Measured on the development machine (macOS, Node 22.22.2): `npm ci` ~30 s; `local:up` to ready ~15 s; `npm run demo`
-6 scenarios in 7.4 s wall clock on local Anvil (automine; not indicative of testnet latency).
+Clean-clone check (2026-12-08, macOS, Node 22.22.2, Foundry 1.9.0, fresh `git clone` of `1199f00` from GitHub):
+clone 12 s; `npm ci` 11 s; 36/36 Foundry and 61/61 Vitest tests, lint, typecheck and secret scan pass; `local:up`
+ready in ~5 s (UI, API and provider `/ready` OK); `AGENT_MODE=rule npm run demo` 6/6 PASS in 7 s on local Anvil
+(automine; not indicative of testnet latency). On that machine `auto` selected the installed `llama3.2:3b`, which is
+why the note above exists. Clone onto a filesystem with symlinks and Unix permissions (not exFAT/FAT): npm
+workspaces need symlinks and local key files are written with mode 0600.
 
 ## Tests (all run on 2026-11-18)
 
@@ -200,7 +215,7 @@ endpoints are documented ([docs/ROADMAP.md](docs/ROADMAP.md)).
 - Aevum: deployed, source-verified, scenarios 1–5 run (see Aevum testnet). Those runs used the **labelled rule-based agent**; a complete real-model run on Aevum is still pending. Measured on Aevum: agent part of the happy path ≈ 30 s with 2 confirmations; agent gas ≈ 0.0004 tQDAY.
 - The optional Claude adapter is implemented but has not been run (no API key). The free local-model path (llama3.2:3b) chose correct tools and paid once but did not finish the workflow (failed safely at its step limit); see [docs/AGENT_EVAL.md](docs/AGENT_EVAL.md).
 - Local models on CPU-only machines are slow (measured ~7 s per decision warm, much slower under memory pressure).
-- `docker compose` files are written but not yet run on this machine (Docker daemon unavailable during development).
+- **Docker is unverified:** the `docker compose` files are written but have not been run. The tested setup is the native one above (clean-clone check 2026-12-08).
 - Single worker; the PostgreSQL scaling path is documented, not implemented.
 - The quote/report signature check on the client trusts the configured provider signer; the contract re-checks the
   invoice's signer.
