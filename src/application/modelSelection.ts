@@ -16,6 +16,8 @@ const localLlm = (cfg: Config) =>
     model: cfg.llmModel,
     apiKey: cfg.secrets.llmApiKey,
     timeoutMs: cfg.llmTimeoutMs,
+    maxTokens: cfg.llmMaxTokens,
+    reasoningEffort: cfg.llmReasoningEffort,
   });
 
 /** Deterministic choice without network access (explicit modes only; `auto` resolves to the labelled fallback). */

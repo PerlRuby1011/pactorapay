@@ -89,6 +89,23 @@ describe('OpenAI-compatible adapter (wire format, against a scripted mock server
     await mock.close();
   });
 
+  it('sends max_tokens always and reasoning_effort only when configured', async () => {
+    mock = await startMockLlm(() => ({ toolCall: { name: 'get_invoice', arguments: {} } }));
+    await new OpenAICompatibleModel({ baseUrl: mock.baseUrl, model: 'mock-model' }).decide(ctx0);
+    await new OpenAICompatibleModel({
+      baseUrl: mock.baseUrl,
+      model: 'mock-model',
+      maxTokens: 2048,
+      reasoningEffort: 'none',
+    }).decide(ctx0);
+    const [a, b] = mock.requests as unknown as Record<string, unknown>[];
+    expect(a!.max_tokens).toBe(512);
+    expect('reasoning_effort' in a!).toBe(false);
+    expect(b!.max_tokens).toBe(2048);
+    expect(b!.reasoning_effort).toBe('none');
+    await mock.close();
+  });
+
   it('accepts a tool call written as JSON text (small local models) and labels it', async () => {
     mock = await startMockLlm(() => ({ content: '```json\n{"name": "get_quote", "arguments": {}}\n```' }));
     const d = await new OpenAICompatibleModel({ baseUrl: mock.baseUrl, model: 'mock-model' }).decide(ctx0);

@@ -48,6 +48,10 @@ export interface Config {
   llmBaseUrl: string;
   llmModel: string;
   llmTimeoutMs: number;
+  /** Output-token limit per model call (default 512; capped at 8,000). */
+  llmMaxTokens: number;
+  /** Optional OpenAI-style `reasoning_effort` for reasoning models (e.g. `none`, `low`); unset = not sent. */
+  llmReasoningEffort?: string;
   anthropicModel: string;
   agentEffort: 'low' | 'medium' | 'high';
   /** Role addresses known to this deployment (public). */
@@ -104,6 +108,8 @@ export function loadConfig(): Config {
     llmBaseUrl: env('LLM_BASE_URL') ?? 'http://127.0.0.1:11434/v1',
     llmModel: env('LLM_MODEL') ?? 'llama3.2:3b',
     llmTimeoutMs: Number(env('LLM_TIMEOUT_MS') ?? 180_000),
+    llmMaxTokens: Math.min(Math.max(Number(env('LLM_MAX_TOKENS') ?? 512) || 512, 64), 8_000),
+    llmReasoningEffort: env('LLM_REASONING_EFFORT') || undefined,
     anthropicModel: env('ANTHROPIC_MODEL') ?? 'claude-opus-5-5',
     agentEffort: (env('AGENT_EFFORT') ?? 'low') as 'low' | 'medium' | 'high',
   };

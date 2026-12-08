@@ -135,6 +135,7 @@ Local mode needs no configuration. Aevum mode reads environment variables (`.env
 | `*_ADDRESS` | Public role addresses (buyer, supplier, reviewer, provider payment/signer, agent) |
 | `AGENT_PRIVATE_KEY`, `PROVIDER_SIGNER_PRIVATE_KEY` | Dedicated testnet keys, server-side only |
 | `AGENT_MODE` | `auto` (default: free local model if available, else labelled no-AI fallback), `local-llm`, `rule`, `claude` |
+| `LLM_MAX_TOKENS`, `LLM_REASONING_EFFORT` | Output-token limit per model call (default 512, max 8,000); optional `reasoning_effort` for reasoning models such as qwen3 (not sent when unset) |
 | `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` | Any OpenAI-compatible endpoint with tool calling (default Ollama `http://127.0.0.1:11434/v1`, `llama3.2:3b`) |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `AGENT_EFFORT` | Optional paid Claude adapter (`AGENT_MODE=claude`) |
 

@@ -60,6 +60,7 @@ export async function startStack(
     llmBaseUrl: opts.llmBaseUrl ?? 'http://127.0.0.1:9/v1',
     llmModel: opts.llmModel ?? 'mock-model',
     llmTimeoutMs: 10_000,
+    llmMaxTokens: 512,
     anthropicModel: 'claude-opus-5-5',
     agentEffort: 'low',
     roles: Object.fromEntries(ROLES.map((r) => [r, a(r)])) as Config['roles'],

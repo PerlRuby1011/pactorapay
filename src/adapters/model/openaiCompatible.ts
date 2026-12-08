@@ -18,6 +18,8 @@ export interface OpenAICompatibleOptions {
   timeoutMs?: number;
   maxTokens?: number;
   temperature?: number;
+  /** Sent as `reasoning_effort` only when set (reasoning models such as qwen3). */
+  reasoningEffort?: string;
 }
 
 type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
@@ -99,6 +101,7 @@ export class OpenAICompatibleModel implements AgentModel {
       temperature: this.o.temperature ?? 0,
       max_tokens: this.o.maxTokens ?? 512,
       stream: false,
+      ...(this.o.reasoningEffort ? { reasoning_effort: this.o.reasoningEffort } : {}),
     };
     const json = await this.post(body);
     const choice = (
