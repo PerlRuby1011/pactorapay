@@ -1,0 +1,21 @@
+# qwen3:4b, scenario good, code 655ac47, LLM_MAX_TOKENS=2048 LLM_REASONING_EFFORT=none (local Anvil, MOCK token)
+# 2026-12-08 ~06:11–06:16 UTC. Infrastructure failure, not a model decision: the first model call exceeded 300 s and Node's fetch
+# (fixed 300 s response-header timeout) dropped it; Ollama logged: POST /v1/chat/completions 500 after 5m0s. Fixed in the next commit.
+
+agent model: openai-compatible:qwen3:4b@127.0.0.1:11434 [REAL LLM TOOL USE] — AGENT_MODE=local-llm (qwen3:4b at http://127.0.0.1:11434/v1)
+
+=== good ===
+{"level":50,"time":1796710588332,"svc":"proofpay","svc":"app","invoiceId":"1","threadId":"pp:31337:0x1d5C772285a10C00dD592d55b1d77e4165B59dB6:1:1796710287312","err":"LLM endpoint unreachable at http://127.0.0.1:11434: fetch failed","msg":"workflow error"}
+        · [error] Agent stopped on an error (state unknown → no further actions): LLM endpoint unreachable at http://127.0.0.1:11434: fetch failed
+FAIL  good       invoice 1 Funded; supplier +0.00; evidence spent 0.00; run=failed
+
+Summary:
+  FAIL good
+real 306.94
+user 7.94
+sys 2.63
+exit 1
+
+--- agent_runs ---
+thread_id|status|model|steps|llm_calls|input_tokens|output_tokens|wall_ms
+pp:31337:0x1d5C772285a10C00dD592d55b1d77e4165B59dB6:1:1796710287312|failed|openai-compatible:qwen3:4b@127.0.0.1:11434|0|0|0|0|301037

@@ -7,7 +7,7 @@ Entry for the Aevum Builder Challenge #1 (QDay Aevum testnet, tUSD8). One shipme
 evidence service, one AI agent, one invoice workflow.
 
 > **Status (2026-12-08):** deployed on Aevum testnet and exercised with five scenarios (links below), including a
-> post-quantum-attested run. 36 contract tests and 61 TypeScript tests pass. Submission summary: [SUBMISSION.md](SUBMISSION.md).
+> post-quantum-attested run. 36 contract tests and 63 TypeScript tests pass. Submission summary: [SUBMISSION.md](SUBMISSION.md).
 
 ## The problem in one paragraph
 
@@ -74,7 +74,7 @@ workspaces need symlinks and local key files are written with mode 0600.
 
 ```bash
 npm run test:contracts    # Foundry: 36 tests (unit, fuzz 512 runs, invariants 128×64, hostile tokens)
-npm test                  # Vitest: 61 tests (unit, Anvil integration/fault, AI adapter, post-quantum, hardening, recovery)
+npm test                  # Vitest: 63 tests (unit, Anvil integration/fault, AI adapter, post-quantum, hardening, recovery)
 npm run lint && npm run typecheck && node scripts/scan-secrets.mjs
 ```
 

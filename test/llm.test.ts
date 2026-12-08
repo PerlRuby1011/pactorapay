@@ -106,6 +106,38 @@ describe('OpenAI-compatible adapter (wire format, against a scripted mock server
     await mock.close();
   });
 
+  it('HTTP client: own timeout (not the fixed 300 s of fetch), slow replies within it succeed, redirects refused', async () => {
+    const reply = JSON.stringify({
+      choices: [
+        {
+          message: {
+            content: null,
+            tool_calls: [{ id: 'c1', type: 'function', function: { name: 'get_invoice', arguments: '{}' } }],
+          },
+          finish_reason: 'tool_calls',
+        },
+      ],
+      usage: { prompt_tokens: 1, completion_tokens: 1 },
+    });
+    const srv = createServer((req, res) => {
+      req.resume();
+      if (req.url!.startsWith('/redirect/')) {
+        res.writeHead(302, { location: 'http://127.0.0.1:1/' }).end();
+        return;
+      }
+      const delay = req.url!.startsWith('/slow/') ? 300 : 0;
+      setTimeout(() => res.writeHead(200, { 'content-type': 'application/json' }).end(reply), delay);
+    });
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+    const port = (srv.address() as { port: number }).port;
+    const at = (path: string, timeoutMs: number) =>
+      new OpenAICompatibleModel({ baseUrl: `http://127.0.0.1:${port}/${path}/v1`, model: 'm', timeoutMs });
+    expect((await at('slow', 2_000).decide(ctx0)).call?.name).toBe('get_invoice');
+    await expect(at('slow', 100).decide(ctx0)).rejects.toThrow(/no response within/);
+    await expect(at('redirect', 2_000).decide(ctx0)).rejects.toThrow(/redirects are refused/);
+    await new Promise((r) => srv.close(r));
+  });
+
   it('accepts a tool call written as JSON text (small local models) and labels it', async () => {
     mock = await startMockLlm(() => ({ content: '```json\n{"name": "get_quote", "arguments": {}}\n```' }));
     const d = await new OpenAICompatibleModel({ baseUrl: mock.baseUrl, model: 'mock-model' }).decide(ctx0);

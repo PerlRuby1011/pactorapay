@@ -59,7 +59,7 @@ Diagrams: [README](README.md#architecture), [docs/ARCHITECTURE.md](docs/ARCHITEC
 ## Quality and safety evidence
 
 - 36 Foundry tests (unit, fuzz, invariants: solvency, money conservation, single settlement; hostile tokens).
-- 61 TypeScript tests incl. Anvil fault tests: crash before broadcast, timeout, dropped and replaced transactions,
+- 63 TypeScript tests incl. Anvil fault tests: crash before broadcast, timeout, dropped and replaced transactions,
   automatic reorg recovery of provisional confirmations, invoice-lease renewal and lost-ownership stop,
   simulated reorg, concurrent workers, provider access control, SSRF/redirect refusal, API session/CSRF, a hostile
   scripted model, post-quantum tamper cases, the Aevum 1,000-block log limit, rate limits and waiting rooms, and

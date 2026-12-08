@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { request as httpRequest } from 'node:http';
+import { request as httpsRequest } from 'node:https';
 import type { AgentContext, AgentDecision, AgentModel } from '../../domain/interfaces.ts';
 import { TOOL_NAMES, type ToolName } from '../../domain/types.ts';
 import { AGENT_SYSTEM_PROMPT, AGENT_TASK_TEXT, toolSpecs } from '../../application/agentPrompt.ts';
@@ -177,25 +179,24 @@ export class OpenAICompatibleModel implements AgentModel {
     };
   }
 
+  /**
+   * POST via node:http(s) rather than fetch: Node's fetch stops waiting for response headers after 300 s, which is
+   * shorter than a CPU-only local model can need for one reply. Our own timeout (`timeoutMs`) applies instead.
+   */
   private async post(body: unknown): Promise<Record<string, unknown>> {
     const headers: Record<string, string> = { 'content-type': 'application/json' };
     if (this.o.apiKey) headers.authorization = `Bearer ${this.o.apiKey}`;
-    let res: Response;
+    let res: { status: number; text: string };
     try {
-      res = await fetch(this.endpoint, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(body),
-        redirect: 'error',
-        signal: AbortSignal.timeout(this.o.timeoutMs ?? 120_000),
-      });
+      res = await postJson(this.endpoint, headers, JSON.stringify(body), this.o.timeoutMs ?? 120_000);
     } catch (e) {
+      if (e instanceof LlmEndpointError) throw e;
       throw new LlmEndpointError(
         `LLM endpoint unreachable at ${this.endpoint.origin}: ${(e as Error).message}`,
       );
     }
-    const text = await readBounded(res);
-    if (!res.ok) {
+    const text = res.text;
+    if (res.status < 200 || res.status >= 300) {
       let detail = text.slice(0, 200);
       try {
         const j = JSON.parse(text) as { error?: { message?: string } | string };
@@ -211,6 +212,52 @@ export class OpenAICompatibleModel implements AgentModel {
       throw new LlmEndpointError('LLM endpoint returned non-JSON');
     }
   }
+}
+
+/** One bounded JSON POST. Redirects are refused (never followed); the body is size-limited; one overall timeout. */
+function postJson(
+  url: URL,
+  headers: Record<string, string>,
+  payload: string,
+  timeoutMs: number,
+): Promise<{ status: number; text: string }> {
+  const send = url.protocol === 'https:' ? httpsRequest : httpRequest;
+  return new Promise((resolve, reject) => {
+    const req = send(
+      url,
+      { method: 'POST', headers: { ...headers, 'content-length': Buffer.byteLength(payload) } },
+      (res) => {
+        const status = res.statusCode ?? 0;
+        if (status >= 300 && status < 400) {
+          res.resume();
+          reject(new LlmEndpointError(`LLM endpoint redirected (HTTP ${status}); redirects are refused`));
+          return;
+        }
+        const chunks: Buffer[] = [];
+        let total = 0;
+        res.on('data', (c: Buffer) => {
+          total += c.byteLength;
+          if (total > MAX_RESPONSE_BYTES) {
+            req.destroy(new LlmEndpointError('LLM response too large'));
+            return;
+          }
+          chunks.push(c);
+        });
+        res.on('end', () => resolve({ status, text: Buffer.concat(chunks).toString('utf8') }));
+        res.on('error', reject);
+      },
+    );
+    const timer = setTimeout(
+      () => req.destroy(new Error(`no response within ${Math.round(timeoutMs / 1000)} s`)),
+      timeoutMs,
+    );
+    req.on('error', (e) => {
+      clearTimeout(timer);
+      reject(e);
+    });
+    req.on('close', () => clearTimeout(timer));
+    req.end(payload);
+  });
 }
 
 async function readBounded(res: Response): Promise<string> {

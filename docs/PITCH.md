@@ -28,7 +28,7 @@ it asks a human. The reviewer inspects the chart and refunds the buyer."
 
 **2:35 — Why it's trustworthy (20 s)**
 "Every payment is journaled before it's sent, so crashes and timeouts never double-pay. ProofPay also adds
-post-quantum-signed evidence: ML-DSA-65 attestations linked to on-chain settlement. Ninety-seven automated tests, deployed and exercised on Aevum."
+post-quantum-signed evidence: ML-DSA-65 attestations linked to on-chain settlement. Ninety-nine automated tests, deployed and exercised on Aevum."
 
 **2:55 — Close (5 s)**
 "ProofPay: agents that can buy evidence, but can't break the deal."
