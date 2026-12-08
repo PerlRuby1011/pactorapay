@@ -5,6 +5,7 @@ import {
   OpenAICompatibleModel,
   LlmEndpointError,
   extractToolCallFromText,
+  SUPERSEDED_STATE,
 } from '../src/adapters/model/openaiCompatible.ts';
 import { selectAgentModel } from '../src/application/modelSelection.ts';
 import { startMockLlm, lastState, type MockLlm } from './mockLlm.ts';
@@ -43,7 +44,7 @@ describe('OpenAI-compatible adapter (wire format, against a scripted mock server
     await mock.close();
   });
 
-  it('replays history append-only (earlier messages byte-identical across calls)', async () => {
+  it('replays history with only the latest state snapshot in full (fits small local context windows)', async () => {
     mock = await startMockLlm((_r, n) => ({
       toolCall: { name: n === 1 ? 'get_quote' : 'get_invoice', arguments: {} },
     }));
@@ -61,11 +62,30 @@ describe('OpenAI-compatible adapter (wire format, against a scripted mock server
         },
       ],
     };
-    await m.decide(ctx1);
-    const [a, b] = mock.requests;
+    const d2 = await m.decide(ctx1);
+    const ctx2: AgentContext = {
+      ...ctx1,
+      history: [
+        ...ctx1.history,
+        {
+          call: d2.call!,
+          callId: d2.callId,
+          modelContent: d2.modelContent,
+          result: { ok: true, summary: 'Invoice read' },
+          stateTextAfter: 'STATE-2',
+        },
+      ],
+    };
+    await m.decide(ctx2);
+    const [a, b, c] = mock.requests;
     expect(b!.messages.slice(0, a!.messages.length)).toEqual(a!.messages);
     expect(b!.messages.map((x) => x.role)).toEqual(['system', 'user', 'assistant', 'tool', 'user']);
     expect(b!.messages[3]!.tool_call_id).toBe(d1.callId);
+    expect(b!.messages[4]!.content).toBe('STATE-1');
+    // In the next call the older snapshot is replaced by a marker; tool calls and results are kept.
+    expect(c!.messages.slice(0, 4)).toEqual(b!.messages.slice(0, 4));
+    expect(c!.messages[4]!.content).toBe(SUPERSEDED_STATE);
+    expect(c!.messages[7]!.content).toBe('STATE-2');
     await mock.close();
   });
 

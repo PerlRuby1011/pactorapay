@@ -169,7 +169,12 @@ export class AgentToolbox {
     if (!s.allowedTools.includes(call.name))
       return {
         ok: false,
-        summary: `${call.name} is not permitted in the current state (${s.invoice.stateName})`,
+        summary:
+          `${call.name} is not allowed now (invoice ${s.invoice.stateName}).` +
+          (call.name === 'fetch_report' && s.fetchedReport
+            ? ' The paid report was already retrieved and is ready to submit.'
+            : '') +
+          ` Allowed now: ${s.allowedTools.join(', ')}.`,
         data: { allowedTools: s.allowedTools },
       };
     const log = (

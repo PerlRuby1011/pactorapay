@@ -27,6 +27,8 @@ type ChatMessage =
   | { role: 'tool'; tool_call_id: string; content: string };
 
 const MAX_RESPONSE_BYTES = 1024 * 1024;
+export const SUPERSEDED_STATE =
+  '(Older state snapshot omitted; the latest state follows the most recent tool result.)';
 
 export class LlmEndpointError extends Error {}
 
@@ -49,13 +51,17 @@ export class OpenAICompatibleModel implements AgentModel {
     this.tools = toolSpecs().map((t) => ({ type: 'function', function: t }));
   }
 
-  /** Append-only conversation: every earlier message is rebuilt identically from stored turns. */
+  /**
+   * Rebuilds the conversation from stored turns. Only the latest state snapshot is sent in full; older ones are
+   * replaced by a short marker. Local servers often run with a small context window (Ollama: 4,096 tokens) and
+   * silently drop the oldest messages when a prompt exceeds it, so repeating every snapshot pushed real history out.
+   */
   buildMessages(ctx: AgentContext): ChatMessage[] {
     const messages: ChatMessage[] = [
       { role: 'system', content: AGENT_SYSTEM_PROMPT },
       { role: 'user', content: `${AGENT_TASK_TEXT}\n\n${ctx.initialStateText}` },
     ];
-    for (const t of ctx.history) {
+    ctx.history.forEach((t, i) => {
       const stored = t.modelContent as ChatMessage | undefined;
       const assistant: ChatMessage =
         stored && stored.role === 'assistant' && stored.tool_calls?.length
@@ -77,8 +83,9 @@ export class OpenAICompatibleModel implements AgentModel {
         tool_call_id: t.callId,
         content: JSON.stringify({ ok: t.result.ok, summary: t.result.summary, data: t.result.data ?? null }),
       });
-      messages.push({ role: 'user', content: t.stateTextAfter });
-    }
+      const latest = i === ctx.history.length - 1;
+      messages.push({ role: 'user', content: latest ? t.stateTextAfter : SUPERSEDED_STATE });
+    });
     return messages;
   }
 
