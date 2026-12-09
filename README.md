@@ -5,7 +5,7 @@ payment rules remain enforced on-chain.**
 
 > **Agents buy evidence. Contracts enforce the deal.**
 >
-> **Name:** PactoraPay was called ProofPay until 2026-12-08; it was renamed because another challenge entry uses that name. The repository moved from `PerlRuby1011/pactorapay` to `PerlRuby1011/pactorapay` (old links redirect), and code identifiers keep the original name: the deployed and verified `ProofPayEscrow` contract, its EIP-712 domain (`ProofPayEscrow`) and the `proofpay-core` package. A deployed contract cannot be renamed, and changing the domain would break existing signatures.
+> **Name:** PactoraPay was called ProofPay until 2026-12-08; it was renamed because another challenge entry uses that name. The repository moved from `PerlRuby1011/proofpay` to `PerlRuby1011/pactorapay` (old links redirect), and code identifiers keep the original name: the deployed and verified `ProofPayEscrow` contract, its EIP-712 domain (`ProofPayEscrow`) and the `proofpay-core` package. A deployed contract cannot be renamed, and changing the domain would break existing signatures.
 
 Entry for the Aevum Builder Challenge #1 (QDay Aevum testnet, tUSD8). One shipment type (refrigerated), one DEMO
 evidence service, one AI agent, one invoice workflow.
@@ -13,7 +13,23 @@ evidence service, one AI agent, one invoice workflow.
 > **Status (2026-12-08):** deployed on Aevum testnet and exercised with six scenarios (links below), including a
 > post-quantum-attested run and one run driven by a free local AI model (qwen3:4b). 36 contract tests and 63 TypeScript tests pass. Submission summary: [SUBMISSION.md](SUBMISSION.md) · DoraHacks build: [https://dorahacks.io/build/53774](https://dorahacks.io/build/53774).
 
-**Demo video (3:51):** [watch on YouTube](https://youtu.be/3r5eCJqNrew) · [download pactorapay_demo.mp4](https://github.com/PerlRuby1011/pactorapay/releases/download/demo-video-v2/pactorapay_demo.mp4) · [release page with scene notes](https://github.com/PerlRuby1011/pactorapay/releases/tag/demo-video-v2). Every scene is labelled on screen: live Aevum testnet, local chain with mock token, or Aevum explorer.
+**Live read-only view:** [perlruby1011.github.io/pactorapay](https://perlruby1011.github.io/pactorapay/) (no wallet; source in [`site/`](site/index.html)) · **Demo video (3:51):** [watch on YouTube](https://youtu.be/3r5eCJqNrew) · [download pactorapay_demo.mp4](https://github.com/PerlRuby1011/pactorapay/releases/download/demo-video-v2/pactorapay_demo.mp4) · [release page with scene notes](https://github.com/PerlRuby1011/pactorapay/releases/tag/demo-video-v2). Every scene is labelled on screen: live Aevum testnet, local chain with mock token, or Aevum explorer.
+
+## Judge in 3 minutes
+
+No wallet, no install. Everything below is on the QDay Aevum testnet (chain 44005) and can be checked on the explorer.
+
+1. **Watch the video (3:51):** [youtu.be/3r5eCJqNrew](https://youtu.be/3r5eCJqNrew). Each scene is labelled: live Aevum testnet, local chain, or explorer.
+2. **Open the live read-only view:** [perlruby1011.github.io/pactorapay](https://perlruby1011.github.io/pactorapay/). Your browser reads all nine invoices straight from the deployed escrow (state, principal, evidence budget, agent grant) and lists every contract event with its transaction.
+3. **Check the three claims that matter on the explorer:**
+
+| Claim | Evidence (Aevum explorer) |
+|-------|---------------------------|
+| The agent buys evidence from its small budget, and the contract releases the principal | Invoice #1: agent purchase 0.10 [`0xe3175e93…`](https://explorer-test.qday.info/tx/0xe3175e93808c3a2cfbcfb1d56f34b98b20eec5fea015b6cbe6531c17f782b535) → agent submit, 0.60 released to the supplier [`0x71bcaa76…`](https://explorer-test.qday.info/tx/0x71bcaa76edd6fad6738552eb8d1ad7997a18488ed37af4a256ab551cb89db311) |
+| A hijacked or revoked agent cannot move money | Invoice #2: payment to an attacker **reverted** `QuoteInvalid(2)` [`0xba771b5e…`](https://explorer-test.qday.info/tx/0xba771b5e7b8feea5dbbd31d041a7b9878cfaa7d12de5c0be2be3de21c82fb42d) · Invoice #3: purchase after revocation **reverted** `Unauthorized` [`0x32627575…`](https://explorer-test.qday.info/tx/0x3262757510548840bb05737b9ea6bdd5ecdd6bb5b11445b31db14c86049c60cb) (both sent by the labelled DEMO harness) |
+| Bad evidence goes to a human, not to the supplier | Invoice #4: report shows a temperature excursion → **ReviewRequired** [`0x3fe019e1…`](https://explorer-test.qday.info/tx/0x3fe019e1fdbf407aa0360c576e53448c958a7636774d31a4522183dde8bff06b) → reviewer refunds the buyer [`0x0f02bbc9…`](https://explorer-test.qday.info/tx/0x0f02bbc96b66dfcc643e4d0b65dcd4a9141bde3d05753461e00cc56a4607eaa0) |
+
+4. **Then, if you have more time:** the real-AI run (invoice #6, free local qwen3:4b, [trace](docs/eval-traces/2026-12-08-qwen3-4b-good-AEVUM-pass.txt)), the post-quantum attestation check (invoice #5), the full transaction table under [Aevum testnet](#aevum-testnet) and the [Known limitations](#known-limitations).
 
 ## The problem in one paragraph
 

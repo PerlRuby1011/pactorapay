@@ -10,6 +10,7 @@ _Submitted to DoraHacks on 2026-12-08 (Invoice Payments track, under review): [h
 | Team | Solo |
 | GitHub | https://github.com/PerlRuby1011/pactorapay |
 | DoraHacks build | https://dorahacks.io/build/53774 |
+| Live read-only view | https://perlruby1011.github.io/pactorapay/ (no wallet; reads all invoices and events from the Aevum testnet in your browser) |
 | Demo video | https://youtu.be/3r5eCJqNrew (3:51; download and scene notes: https://github.com/PerlRuby1011/pactorapay/releases/tag/demo-video-v2). Earlier cut under the old name ProofPay, same footage (unlisted): https://youtu.be/SZlDhweQRQU |
 | Network | QDay Aevum testnet (chain 44005), settlement in tUSD8 |
 | Contract | [`ProofPayEscrow` 0x9167f6ff969c79512ba683d46c7944f5c74f32f4](https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4) — source verified on the Aevum explorer |
