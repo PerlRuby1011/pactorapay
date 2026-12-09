@@ -33,7 +33,7 @@ Challenge tracks it fits: **Invoice Payments** (main), **Native AI Assistants**,
 | Field | Value |
 |-------|-------|
 | GitHub | https://github.com/PerlRuby1011/pactorapay |
-| Demo video | https://youtu.be/3r5eCJqNrew (download and scene notes: https://github.com/PerlRuby1011/pactorapay/releases/tag/demo-video-v2; earlier cut under the old name ProofPay: https://youtu.be/SZlDhweQRQU) |
+| Demo video | https://youtu.be/3r5eCJqNrew (download and scene notes: https://github.com/PerlRuby1011/pactorapay/releases/tag/demo-video-v2; earlier cut under the old name ProofPay, unlisted: https://youtu.be/SZlDhweQRQU) |
 | Contract (Aevum testnet, chain 44005) | https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4 |
 
 ## Description (markdown field)
@@ -121,7 +121,7 @@ MIT licensed. Solo build.
 ## Submission checklist (done)
 
 - [x] Video recorded and uploaded (GitHub releases `demo-video-v1`, and `demo-video-v2` after the rename to PactoraPay); URL pasted above and in SUBMISSION.md
-- [x] Also on YouTube (public): https://youtu.be/3r5eCJqNrew (PactoraPay cut); earlier ProofPay cut: https://youtu.be/SZlDhweQRQU
+- [x] Also on YouTube (public): https://youtu.be/3r5eCJqNrew (PactoraPay cut); earlier ProofPay cut, now unlisted: https://youtu.be/SZlDhweQRQU
 - [x] Build renamed to PactoraPay on DoraHacks (2026-12-08): name, tagline, repo and video links
 - [x] Final commit's CI is green
 - [x] Team/contact fields filled in by you (not stored here)
