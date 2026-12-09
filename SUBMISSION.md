@@ -1,6 +1,6 @@
 # ProofPay — Aevum Builder Challenge #1 submission
 
-_Draft for the DoraHacks "Submit Build" form._
+_Submitted to DoraHacks on 2026-12-08 (Invoice Payments track, under review): [https://dorahacks.io/build/53774](https://dorahacks.io/build/53774)._
 
 | Field | Value |
 |-------|-------|
@@ -9,6 +9,7 @@ _Draft for the DoraHacks "Submit Build" form._
 | Track / tags | AI · Stablecoin · Payments · Post-Quantum |
 | Team | Solo |
 | GitHub | https://github.com/PerlRuby1011/proofpay |
+| DoraHacks build | https://dorahacks.io/build/53774 |
 | Demo video | https://youtu.be/SZlDhweQRQU (3:50; download and scene notes: https://github.com/PerlRuby1011/proofpay/releases/tag/demo-video-v1) |
 | Network | QDay Aevum testnet (chain 44005), settlement in tUSD8 |
 | Contract | [`ProofPayEscrow` 0x9167f6ff969c79512ba683d46c7944f5c74f32f4](https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4) — source verified on the Aevum explorer |

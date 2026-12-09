@@ -7,7 +7,7 @@ Entry for the Aevum Builder Challenge #1 (QDay Aevum testnet, tUSD8). One shipme
 evidence service, one AI agent, one invoice workflow.
 
 > **Status (2026-12-08):** deployed on Aevum testnet and exercised with six scenarios (links below), including a
-> post-quantum-attested run and one run driven by a free local AI model (qwen3:4b). 36 contract tests and 63 TypeScript tests pass. Submission summary: [SUBMISSION.md](SUBMISSION.md).
+> post-quantum-attested run and one run driven by a free local AI model (qwen3:4b). 36 contract tests and 63 TypeScript tests pass. Submission summary: [SUBMISSION.md](SUBMISSION.md) · DoraHacks build: [https://dorahacks.io/build/53774](https://dorahacks.io/build/53774).
 
 **Demo video (3:50):** [watch on YouTube](https://youtu.be/SZlDhweQRQU) · [download proofpay_demo.mp4](https://github.com/PerlRuby1011/proofpay/releases/download/demo-video-v1/proofpay_demo.mp4) · [release page with scene notes](https://github.com/PerlRuby1011/proofpay/releases/tag/demo-video-v1). Every scene is labelled on screen: live Aevum testnet, local chain with mock token, or Aevum explorer.
 

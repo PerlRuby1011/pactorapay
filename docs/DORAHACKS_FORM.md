@@ -2,7 +2,8 @@
 
 _Copy each block into the matching form field. Every claim below is backed by [SUBMISSION.md](../SUBMISSION.md),
 the README's Aevum table, `deployments/aevum-runs.jsonl` and `docs/eval-traces/`. The video is public on YouTube,
-with a backup download on the GitHub release. Not submitted yet._
+with a backup download on the GitHub release. **Submitted on 2026-12-08** as [https://dorahacks.io/build/53774](https://dorahacks.io/build/53774) (Invoice Payments track,
+under review). DoraHacks' tag picker allowed one tag, so the build is tagged AI._
 
 ---
 
@@ -117,9 +118,10 @@ payment-on-evidence terms. The reusable module is `packages/proofpay-core` (ABI,
 MIT licensed. Solo build.
 ```
 
-## Before pressing Submit
+## Submission checklist (done)
 
 - [x] Video recorded and uploaded (GitHub release `demo-video-v1`); URL pasted above and in SUBMISSION.md
 - [x] Also on YouTube (public): https://youtu.be/SZlDhweQRQU
-- [ ] Final commit's CI is green
-- [ ] Team/contact fields filled in by you (not prefilled here)
+- [x] Final commit's CI is green
+- [x] Team/contact fields filled in by you (not stored here)
+- [x] Submitted: build created, terms accepted and submitted by you on 2026-12-08
