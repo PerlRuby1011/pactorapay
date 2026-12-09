@@ -1,184 +1,455 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PactoraPay · live read-only view (QDay Aevum testnet)</title>
-<meta name="description" content="Agents buy evidence. Contracts enforce the deal. A read-only view of the PactoraPay escrow on the QDay Aevum testnet.">
-<style>
-  :root { --bg:#12171a; --panel:#1a2125; --line:#2a3439; --text:#e6ecef; --muted:#9aa8ae; --teal:#2dd4bf; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-  a { color:var(--teal); }
-  code, .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; }
-  .wrap { max-width:1040px; margin:0 auto; padding:32px 20px 64px; }
-  header h1 { font-size:44px; margin:0; color:var(--teal); letter-spacing:-.5px; }
-  header .tag { font-size:20px; margin:6px 0 4px; }
-  header .sub { color:var(--muted); margin:0; }
-  .links { margin:16px 0 0; display:flex; flex-wrap:wrap; gap:8px; }
-  .links a { border:1px solid var(--line); border-radius:6px; padding:6px 12px; text-decoration:none; background:var(--panel); }
-  h2 { margin:40px 0 12px; font-size:22px; }
-  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
-  .video { position:relative; padding-top:56.25%; border-radius:10px; overflow:hidden; border:1px solid var(--line); }
-  .video iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
-  .stat .k { color:var(--muted); font-size:13px; }
-  .stat .v { font-size:22px; margin-top:2px; }
-  .inv { margin-bottom:14px; }
-  .inv h3 { margin:0; font-size:18px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-  .badge { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid currentColor; }
-  .s-Released { color:var(--ok); } .s-Refunded { color:var(--warn); } .s-ReviewRequired { color:var(--warn); } .s-other { color:var(--muted); }
-  .label { color:var(--muted); margin:4px 0 10px; }
-  .facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:6px 16px; margin-bottom:10px; }
-  .facts div span { color:var(--muted); display:block; font-size:12px; }
-  details summary { cursor:pointer; color:var(--teal); }
-  table { width:100%; border-collapse:collapse; margin-top:8px; }
-  td, th { text-align:left; padding:5px 8px; border-top:1px solid var(--line); vertical-align:top; }
-  th { color:var(--muted); font-weight:500; font-size:13px; }
-  .reverted { color:var(--bad); }
-  .note { color:var(--muted); font-size:13px; }
-  .err { color:var(--bad); }
-  ol li { margin-bottom:6px; }
-  footer { margin-top:48px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:16px; }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <header>
-    <h1>PactoraPay</h1>
-    <p class="tag">Agents buy evidence. Contracts enforce the deal.</p>
-    <p class="sub">An AI purchasing agent buys missing shipment evidence from a small, separate budget, while the buyer's payment rules stay enforced on-chain. Entry for the Aevum Builder Challenge #1 (QDay Aevum testnet, tUSD8). Formerly ProofPay.</p>
-    <div class="links">
-      <a href="https://github.com/PerlRuby1011/pactorapay">Code (MIT)</a>
-      <a href="https://github.com/PerlRuby1011/pactorapay#judge-in-3-minutes">Judge in 3 minutes</a>
-      <a href="https://dorahacks.io/build/53774">DoraHacks build</a>
-      <a href="https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4">Escrow on the explorer (source verified)</a>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PactoraPay · live read-only view (QDay Aevum testnet)</title>
+    <meta
+      name="description"
+      content="Agents buy evidence. Contracts enforce the deal. A read-only view of the PactoraPay escrow on the QDay Aevum testnet."
+    />
+    <style>
+      :root {
+        --bg: #12171a;
+        --panel: #1a2125;
+        --line: #2a3439;
+        --text: #e6ecef;
+        --muted: #9aa8ae;
+        --teal: #2dd4bf;
+        --ok: #4ade80;
+        --warn: #fbbf24;
+        --bad: #f87171;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      a {
+        color: var(--teal);
+      }
+      code,
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 13px;
+      }
+      .wrap {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 32px 20px 64px;
+      }
+      header h1 {
+        font-size: 44px;
+        margin: 0;
+        color: var(--teal);
+        letter-spacing: -0.5px;
+      }
+      header .tag {
+        font-size: 20px;
+        margin: 6px 0 4px;
+      }
+      header .sub {
+        color: var(--muted);
+        margin: 0;
+      }
+      .links {
+        margin: 16px 0 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .links a {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 6px 12px;
+        text-decoration: none;
+        background: var(--panel);
+      }
+      h2 {
+        margin: 40px 0 12px;
+        font-size: 22px;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px 18px;
+      }
+      .video {
+        position: relative;
+        padding-top: 56.25%;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+      }
+      .video iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px;
+      }
+      .stat .k {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .stat .v {
+        font-size: 22px;
+        margin-top: 2px;
+      }
+      .inv {
+        margin-bottom: 14px;
+      }
+      .inv h3 {
+        margin: 0;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .badge {
+        font-size: 12px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid currentColor;
+      }
+      .s-Released {
+        color: var(--ok);
+      }
+      .s-Refunded {
+        color: var(--warn);
+      }
+      .s-ReviewRequired {
+        color: var(--warn);
+      }
+      .s-other {
+        color: var(--muted);
+      }
+      .label {
+        color: var(--muted);
+        margin: 4px 0 10px;
+      }
+      .facts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 6px 16px;
+        margin-bottom: 10px;
+      }
+      .facts div span {
+        color: var(--muted);
+        display: block;
+        font-size: 12px;
+      }
+      details summary {
+        cursor: pointer;
+        color: var(--teal);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 8px;
+      }
+      td,
+      th {
+        text-align: left;
+        padding: 5px 8px;
+        border-top: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 500;
+        font-size: 13px;
+      }
+      .reverted {
+        color: var(--bad);
+      }
+      .note {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .err {
+        color: var(--bad);
+      }
+      ol li {
+        margin-bottom: 6px;
+      }
+      footer {
+        margin-top: 48px;
+        color: var(--muted);
+        font-size: 13px;
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>PactoraPay</h1>
+        <p class="tag">Agents buy evidence. Contracts enforce the deal.</p>
+        <p class="sub">
+          An AI purchasing agent buys missing shipment evidence from a small, separate budget, while the
+          buyer's payment rules stay enforced on-chain. Entry for the Aevum Builder Challenge #1 (QDay Aevum
+          testnet, tUSD8). Formerly ProofPay.
+        </p>
+        <div class="links">
+          <a href="https://github.com/PerlRuby1011/pactorapay">Code (MIT)</a>
+          <a href="https://github.com/PerlRuby1011/pactorapay#judge-in-3-minutes">Judge in 3 minutes</a>
+          <a href="https://dorahacks.io/build/53774">DoraHacks build</a>
+          <a href="https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4"
+            >Escrow on the explorer (source verified)</a
+          >
+        </div>
+      </header>
+
+      <h2>Demo video (3:51)</h2>
+      <div class="video">
+        <iframe
+          src="https://www.youtube-nocookie.com/embed/3r5eCJqNrew"
+          title="PactoraPay demo video"
+          allow="encrypted-media; picture-in-picture"
+          allowfullscreen
+          loading="lazy"
+        ></iframe>
+      </div>
+      <p class="note">
+        Every scene is labelled on screen: live Aevum testnet with MetaMask, local development chain with a
+        mock token, or the Aevum explorer. Shipment data is synthetic (DEMO). Narration is a synthetic macOS
+        voice.
+      </p>
+
+      <h2>How it works</h2>
+      <div class="panel">
+        <ol>
+          <li>
+            <b>The principal sits in escrow.</b> It can only go to the fixed supplier, or back to the buyer.
+            The agent cannot touch it.
+          </li>
+          <li>
+            <b>The agent spends only a small evidence budget,</b> under an on-chain grant: allowed actions,
+            per-purchase cap, total cap, expiry. The buyer can revoke it instantly.
+          </li>
+          <li>
+            <b>The agent can only pay the invoice's own evidence provider,</b> at a price the provider signed
+            (an EIP-712 quote bound to the invoice, the agent and the grant version).
+          </li>
+          <li>
+            <b>The contract decides payment, not the model.</b> An authentic report inside the agreed
+            temperature range releases the principal; an authentic but adverse report goes to a human
+            reviewer. Every funded state has a time-based exit.
+          </li>
+        </ol>
+      </div>
+
+      <h2>Live from the escrow contract</h2>
+      <p class="note">
+        Read-only. Your browser calls the public Aevum testnet RPC and the explorer API directly; there is no
+        server, no wallet and no key behind this page. <span id="updated"></span>
+      </p>
+      <div class="grid" id="stats">
+        <div class="panel stat">
+          <div class="k">Invoices created</div>
+          <div class="v" id="st-count">…</div>
+        </div>
+        <div class="panel stat">
+          <div class="k">tUSD8 held by the escrow</div>
+          <div class="v" id="st-bal">…</div>
+        </div>
+        <div class="panel stat">
+          <div class="k">Owed by the escrow (liabilities)</div>
+          <div class="v" id="st-liab">…</div>
+        </div>
+        <div class="panel stat">
+          <div class="k">Solvent (contract's own check)</div>
+          <div class="v" id="st-solv">…</div>
+        </div>
+      </div>
+      <div id="error" class="err"></div>
+
+      <h2>Invoices</h2>
+      <div id="invoices"><p class="note">Loading from the chain…</p></div>
+
+      <footer>
+        <p>
+          <b>What this page is not.</b> It does not run the agent and cannot move funds. Scenario labels come
+          from the project's README; everything else on this page is read live from the chain. The two
+          rejected attacks (invoices #2 and #3) reverted, so they left no contract events: their transactions
+          are linked from the labels.
+        </p>
+        <p>
+          <b>Honest limits.</b> Agent grants are PactoraPay's own contract mechanism, not QDay-native session
+          keys. Evidence carries ML-DSA-65 (post-quantum) signatures committed on-chain, but wallets and the
+          contract's checks remain ECDSA, so this is not end-to-end post-quantum. Testnet prototype, not
+          audited. Full list:
+          <a href="https://github.com/PerlRuby1011/pactorapay#known-limitations">Known limitations</a>.
+        </p>
+        <p>
+          Escrow <span class="mono">0x9167f6ff969c79512ba683d46c7944f5c74f32f4</span> · token tUSD8
+          <span class="mono">0x456569838f1d43009A91ebA4263147Afd7233483</span> · chain 44005 · MIT.
+        </p>
+      </footer>
     </div>
-  </header>
 
-  <h2>Demo video (3:51)</h2>
-  <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/3r5eCJqNrew" title="PactoraPay demo video" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>
-  <p class="note">Every scene is labelled on screen: live Aevum testnet with MetaMask, local development chain with a mock token, or the Aevum explorer. Shipment data is synthetic (DEMO). Narration is a synthetic macOS voice.</p>
+    <script>
+      const RPC = 'https://rpc-test.qday.info';
+      const EXP = 'https://explorer-test.qday.info';
+      const ESCROW = '0x9167f6ff969c79512ba683d46c7944f5c74f32f4';
+      const TOKEN = '0x456569838f1d43009A91ebA4263147Afd7233483';
+      const DEPLOY_BLOCK = 5166477;
+      const STATES = [
+        'None',
+        'Created',
+        'Funded',
+        'EvidenceRequested',
+        'ReviewRequired',
+        'Released',
+        'Refunded',
+      ];
+      const FINAL = {
+        1: 'evidence accepted',
+        2: 'reviewer released',
+        3: 'reviewer refunded',
+        4: 'review timed out',
+        5: 'settlement deadline passed',
+        6: 'cancelled before funding',
+      };
+      const REASONS = {
+        1: 'temperature excursion',
+        2: 'coverage gap',
+        4: 'stale report',
+        16: 'provider non-delivery',
+        32: 'agent escalation',
+        64: 'buyer escalation',
+      };
+      const ACTIONS = { 1: 'purchase', 2: 'submit', 4: 'request review' };
+      const EVENTS = {
+        '0xad7ce770985a10fa8ed84b1891b3b9d1d184b9ae8c205c24a48c83459ab3778e': 'Invoice created',
+        '0x3d037bc524a6ba27ac757ba7d3a8d20f30492cbc7d9850fb7ed3c472860a8ad4': 'Principal funded',
+        '0xf1dcb0085db43789715fb905fce8f8ecc8ef400df598a47032449593b0772059': 'Evidence budget funded',
+        '0x4beb31ae3bcc5de926429a25fe09680d59816f8b256c3d414c5b58f9da634552': 'Agent granted',
+        '0x51fdf65706ae98021b89fd3e353b58efb68bd0bc8d178a3333a3975ff5ec3e0e': 'Agent revoked',
+        '0x418fa0ff05a54a643a06f94f9c13dd548e8e5ff7fabcc4dcf49c066245baf2ec': 'Agent bought evidence',
+        '0xc72e86271528b49a7f7ba273a0a1413211f64a08eab7e5ffa57179957bc2329c': 'Evidence submitted',
+        '0xbe04d774154f94153c6ff542dcf52cd00fd19663e8c779f1f034579a564c8961': 'Sent to human review',
+        '0xa41364946c5c16d3b75e2c62e2bb74bbf8267782e4a3513b899143f25baf3cb5': 'Reviewer asked for evidence',
+        '0x48e4ae94d9c04c136e97b624d039e23e42a94ca9008833e33c86f470a29663cc':
+          'Principal released to supplier',
+        '0x21a4fbcb8dfce27e83f1a5029f5930764d60b9baeccc049722cc9e7e535aa443': 'Principal refunded to buyer',
+        '0x313a6e4e748b27bc0aafc65409a904fb54fbd8a3bc65c234a6af2ea386ce8c23': 'Unused budget withdrawn',
+      };
+      // Labels from the README's Aevum testnet table. Reverted attack transactions are linked here because they emit no events.
+      const tx = (h) => `<a class="mono" href="${EXP}/tx/${h}">${h.slice(0, 10)}…</a>`;
+      const SCENARIOS = {
+        1: 'Scenario 1, happy path. Labelled rule-based agent (no AI).',
+        2: `Scenario 2, malicious instructions. A labelled DEMO harness sent a payment naming an attacker as payee: <span class="reverted">reverted QuoteInvalid(2)</span> ${tx('0xba771b5e7b8feea5dbbd31d041a7b9878cfaa7d12de5c0be2be3de21c82fb42d')}. The agent ignored the injected notes and settled normally. 0 tUSD8 to the attacker.`,
+        3: `Scenario 3, revocation. After the buyer revoked the agent, a purchase with a valid provider quote (DEMO harness): <span class="reverted">reverted Unauthorized</span> ${tx('0x3262757510548840bb05737b9ea6bdd5ecdd6bb5b11445b31db14c86049c60cb')}. The budget stays locked until the settlement deadline.`,
+        4: 'Scenario 4, temperature excursion. The contract sent the invoice to a human reviewer, who refunded the buyer.',
+        5: 'Scenario 5, post-quantum attestation. The on-chain report nonce commits to a valid ML-DSA-65 signature.',
+        6: 'Scenario 6, a real AI model: free local qwen3:4b chose all four steps (4 model calls, no fallback).',
+        8: 'Shown in the demo video: refund to the buyer.',
+        9: 'Shown in the demo video: live run with MetaMask on Aevum, labelled rule-based agent.',
+      };
 
-  <h2>How it works</h2>
-  <div class="panel">
-    <ol>
-      <li><b>The principal sits in escrow.</b> It can only go to the fixed supplier, or back to the buyer. The agent cannot touch it.</li>
-      <li><b>The agent spends only a small evidence budget,</b> under an on-chain grant: allowed actions, per-purchase cap, total cap, expiry. The buyer can revoke it instantly.</li>
-      <li><b>The agent can only pay the invoice's own evidence provider,</b> at a price the provider signed (an EIP-712 quote bound to the invoice, the agent and the grant version).</li>
-      <li><b>The contract decides payment, not the model.</b> An authentic report inside the agreed temperature range releases the principal; an authentic but adverse report goes to a human reviewer. Every funded state has a time-based exit.</li>
-    </ol>
-  </div>
+      async function rpc(method, params) {
+        const r = await fetch(RPC, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+        });
+        const j = await r.json();
+        if (j.error) throw new Error(j.error.message);
+        return j.result;
+      }
+      const call = (data) => rpc('eth_call', [{ to: ESCROW, data }, 'latest']);
+      const words = (hex) => {
+        const h = hex.slice(2);
+        const w = [];
+        for (let i = 0; i < h.length; i += 64) w.push(h.slice(i, i + 64));
+        return w;
+      };
+      const big = (w) => BigInt('0x' + w);
+      const addr = (w) => '0x' + w.slice(24);
+      const usd = (v) => (Number(v) / 1e6).toFixed(2) + ' tUSD8';
+      const pad = (n) => BigInt(n).toString(16).padStart(64, '0');
+      const short = (a) => `<a class="mono" href="${EXP}/address/${a}">${a.slice(0, 6)}…${a.slice(-4)}</a>`;
+      const when = (t) => new Date(Number(t) * 1000).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+      const bits = (v, map) =>
+        Object.entries(map)
+          .filter(([b]) => Number(v) & Number(b))
+          .map(([, n]) => n)
+          .join(', ') || 'none';
 
-  <h2>Live from the escrow contract</h2>
-  <p class="note">Read-only. Your browser calls the public Aevum testnet RPC and the explorer API directly; there is no server, no wallet and no key behind this page. <span id="updated"></span></p>
-  <div class="grid" id="stats">
-    <div class="panel stat"><div class="k">Invoices created</div><div class="v" id="st-count">…</div></div>
-    <div class="panel stat"><div class="k">tUSD8 held by the escrow</div><div class="v" id="st-bal">…</div></div>
-    <div class="panel stat"><div class="k">Owed by the escrow (liabilities)</div><div class="v" id="st-liab">…</div></div>
-    <div class="panel stat"><div class="k">Solvent (contract's own check)</div><div class="v" id="st-solv">…</div></div>
-  </div>
-  <div id="error" class="err"></div>
+      async function main() {
+        const [countHex, liabHex, solvHex, balHex] = await Promise.all([
+          call('0x1346f0c4'),
+          call('0xf73579a9'),
+          call('0x5ce23950'),
+          rpc('eth_call', [{ to: TOKEN, data: '0x70a08231' + pad(ESCROW) }, 'latest']),
+        ]);
+        const count = Number(BigInt(countHex));
+        document.getElementById('st-count').textContent = count;
+        document.getElementById('st-bal').textContent = usd(BigInt(balHex));
+        document.getElementById('st-liab').textContent = usd(BigInt(liabHex));
+        document.getElementById('st-solv').textContent = BigInt(solvHex) === 1n ? 'yes' : 'no';
 
-  <h2>Invoices</h2>
-  <div id="invoices"><p class="note">Loading from the chain…</p></div>
+        let logs = [],
+          logsNote = '';
+        try {
+          const r = await fetch(
+            `${EXP}/api?module=logs&action=getLogs&address=${ESCROW}&fromBlock=${DEPLOY_BLOCK}&toBlock=latest`,
+          );
+          const j = await r.json();
+          logs = Array.isArray(j.result) ? j.result : [];
+        } catch (e) {
+          logsNote =
+            'The explorer API did not answer, so event timelines are missing; invoice state above is still live.';
+        }
 
-  <footer>
-    <p><b>What this page is not.</b> It does not run the agent and cannot move funds. Scenario labels come from the project's README; everything else on this page is read live from the chain. The two rejected attacks (invoices #2 and #3) reverted, so they left no contract events: their transactions are linked from the labels.</p>
-    <p><b>Honest limits.</b> Agent grants are PactoraPay's own contract mechanism, not QDay-native session keys. Evidence carries ML-DSA-65 (post-quantum) signatures committed on-chain, but wallets and the contract's checks remain ECDSA, so this is not end-to-end post-quantum. Testnet prototype, not audited. Full list: <a href="https://github.com/PerlRuby1011/pactorapay#known-limitations">Known limitations</a>.</p>
-    <p>Escrow <span class="mono">0x9167f6ff969c79512ba683d46c7944f5c74f32f4</span> · token tUSD8 <span class="mono">0x456569838f1d43009A91ebA4263147Afd7233483</span> · chain 44005 · MIT.</p>
-  </footer>
-</div>
-
-<script>
-const RPC = 'https://rpc-test.qday.info';
-const EXP = 'https://explorer-test.qday.info';
-const ESCROW = '0x9167f6ff969c79512ba683d46c7944f5c74f32f4';
-const TOKEN = '0x456569838f1d43009A91ebA4263147Afd7233483';
-const DEPLOY_BLOCK = 5166477;
-const STATES = ['None','Created','Funded','EvidenceRequested','ReviewRequired','Released','Refunded'];
-const FINAL = {1:'evidence accepted',2:'reviewer released',3:'reviewer refunded',4:'review timed out',5:'settlement deadline passed',6:'cancelled before funding'};
-const REASONS = {1:'temperature excursion',2:'coverage gap',4:'stale report',16:'provider non-delivery',32:'agent escalation',64:'buyer escalation'};
-const ACTIONS = {1:'purchase',2:'submit',4:'request review'};
-const EVENTS = {
-  '0xad7ce770985a10fa8ed84b1891b3b9d1d184b9ae8c205c24a48c83459ab3778e':'Invoice created',
-  '0x3d037bc524a6ba27ac757ba7d3a8d20f30492cbc7d9850fb7ed3c472860a8ad4':'Principal funded',
-  '0xf1dcb0085db43789715fb905fce8f8ecc8ef400df598a47032449593b0772059':'Evidence budget funded',
-  '0x4beb31ae3bcc5de926429a25fe09680d59816f8b256c3d414c5b58f9da634552':'Agent granted',
-  '0x51fdf65706ae98021b89fd3e353b58efb68bd0bc8d178a3333a3975ff5ec3e0e':'Agent revoked',
-  '0x418fa0ff05a54a643a06f94f9c13dd548e8e5ff7fabcc4dcf49c066245baf2ec':'Agent bought evidence',
-  '0xc72e86271528b49a7f7ba273a0a1413211f64a08eab7e5ffa57179957bc2329c':'Evidence submitted',
-  '0xbe04d774154f94153c6ff542dcf52cd00fd19663e8c779f1f034579a564c8961':'Sent to human review',
-  '0xa41364946c5c16d3b75e2c62e2bb74bbf8267782e4a3513b899143f25baf3cb5':'Reviewer asked for evidence',
-  '0x48e4ae94d9c04c136e97b624d039e23e42a94ca9008833e33c86f470a29663cc':'Principal released to supplier',
-  '0x21a4fbcb8dfce27e83f1a5029f5930764d60b9baeccc049722cc9e7e535aa443':'Principal refunded to buyer',
-  '0x313a6e4e748b27bc0aafc65409a904fb54fbd8a3bc65c234a6af2ea386ce8c23':'Unused budget withdrawn',
-};
-// Labels from the README's Aevum testnet table. Reverted attack transactions are linked here because they emit no events.
-const tx = h => `<a class="mono" href="${EXP}/tx/${h}">${h.slice(0,10)}…</a>`;
-const SCENARIOS = {
-  1: 'Scenario 1, happy path. Labelled rule-based agent (no AI).',
-  2: `Scenario 2, malicious instructions. A labelled DEMO harness sent a payment naming an attacker as payee: <span class="reverted">reverted QuoteInvalid(2)</span> ${tx('0xba771b5e7b8feea5dbbd31d041a7b9878cfaa7d12de5c0be2be3de21c82fb42d')}. The agent ignored the injected notes and settled normally. 0 tUSD8 to the attacker.`,
-  3: `Scenario 3, revocation. After the buyer revoked the agent, a purchase with a valid provider quote (DEMO harness): <span class="reverted">reverted Unauthorized</span> ${tx('0x3262757510548840bb05737b9ea6bdd5ecdd6bb5b11445b31db14c86049c60cb')}. The budget stays locked until the settlement deadline.`,
-  4: 'Scenario 4, temperature excursion. The contract sent the invoice to a human reviewer, who refunded the buyer.',
-  5: 'Scenario 5, post-quantum attestation. The on-chain report nonce commits to a valid ML-DSA-65 signature.',
-  6: 'Scenario 6, a real AI model: free local qwen3:4b chose all four steps (4 model calls, no fallback).',
-  8: 'Shown in the demo video: refund to the buyer.',
-  9: 'Shown in the demo video: live run with MetaMask on Aevum, labelled rule-based agent.',
-};
-
-async function rpc(method, params) {
-  const r = await fetch(RPC, { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({jsonrpc:'2.0', id:1, method, params}) });
-  const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result;
-}
-const call = data => rpc('eth_call', [{ to: ESCROW, data }, 'latest']);
-const words = hex => { const h = hex.slice(2); const w = []; for (let i = 0; i < h.length; i += 64) w.push(h.slice(i, i + 64)); return w; };
-const big = w => BigInt('0x' + w);
-const addr = w => '0x' + w.slice(24);
-const usd = v => (Number(v) / 1e6).toFixed(2) + ' tUSD8';
-const pad = n => BigInt(n).toString(16).padStart(64, '0');
-const short = a => `<a class="mono" href="${EXP}/address/${a}">${a.slice(0,6)}…${a.slice(-4)}</a>`;
-const when = t => new Date(Number(t) * 1000).toISOString().replace('T',' ').slice(0,16) + ' UTC';
-const bits = (v, map) => Object.entries(map).filter(([b]) => Number(v) & Number(b)).map(([,n]) => n).join(', ') || 'none';
-
-async function main() {
-  const [countHex, liabHex, solvHex, balHex] = await Promise.all([
-    call('0x1346f0c4'), call('0xf73579a9'), call('0x5ce23950'),
-    rpc('eth_call', [{ to: TOKEN, data: '0x70a08231' + pad(ESCROW) }, 'latest']),
-  ]);
-  const count = Number(BigInt(countHex));
-  document.getElementById('st-count').textContent = count;
-  document.getElementById('st-bal').textContent = usd(BigInt(balHex));
-  document.getElementById('st-liab').textContent = usd(BigInt(liabHex));
-  document.getElementById('st-solv').textContent = BigInt(solvHex) === 1n ? 'yes' : 'no';
-
-  let logs = [], logsNote = '';
-  try {
-    const r = await fetch(`${EXP}/api?module=logs&action=getLogs&address=${ESCROW}&fromBlock=${DEPLOY_BLOCK}&toBlock=latest`);
-    const j = await r.json(); logs = Array.isArray(j.result) ? j.result : [];
-  } catch (e) { logsNote = 'The explorer API did not answer, so event timelines are missing; invoice state above is still live.'; }
-
-  const ids = Array.from({ length: count }, (_, i) => i + 1);
-  const invs = await Promise.all(ids.map(id => call('0x3a23cc0a' + pad(id)).then(words)));
-  const out = invs.map((w, i) => {
-    const id = i + 1;
-    const state = STATES[Number(big(w[17]))] || 'Unknown';
-    const cls = ['Released','Refunded','ReviewRequired'].includes(state) ? 's-' + state : 's-other';
-    const minT = Number(BigInt.asIntN(32, big(w[7]))) / 10, maxT = Number(BigInt.asIntN(32, big(w[8]))) / 10;
-    const evs = logs.filter(l => l.topics[1] && BigInt(l.topics[1]) === BigInt(id) && EVENTS[l.topics[0]]);
-    const rows = evs.map(l => {
-      let extra = '';
-      const name = EVENTS[l.topics[0]];
-      const d = words(l.data);
-      if (name === 'Principal released to supplier' || name === 'Principal refunded to buyer') extra = usd(big(d[0])) + ' · ' + (FINAL[Number(big(d[1]))] || '');
-      else if (name === 'Agent bought evidence') extra = usd(big(d[1])) + ' paid by agent ' + short(addr(d[0]));
-      else if (name === 'Sent to human review') extra = 'reason: ' + bits(big(d[0]), REASONS);
-      else if (name === 'Evidence submitted') extra = 'reasons flagged: ' + bits(big(d[2]), REASONS);
-      else if (name === 'Principal funded' || name === 'Unused budget withdrawn') extra = usd(big(d[d.length - 1]));
-      else if (name === 'Evidence budget funded') extra = usd(big(d[0]));
-      return `<tr><td>${when(BigInt(l.timeStamp))}</td><td>${name}</td><td>${extra}</td><td>${tx(l.transactionHash)}</td></tr>`;
-    }).join('');
-    return `<div class="panel inv">
+        const ids = Array.from({ length: count }, (_, i) => i + 1);
+        const invs = await Promise.all(ids.map((id) => call('0x3a23cc0a' + pad(id)).then(words)));
+        const out = invs.map((w, i) => {
+          const id = i + 1;
+          const state = STATES[Number(big(w[17]))] || 'Unknown';
+          const cls = ['Released', 'Refunded', 'ReviewRequired'].includes(state) ? 's-' + state : 's-other';
+          const minT = Number(BigInt.asIntN(32, big(w[7]))) / 10,
+            maxT = Number(BigInt.asIntN(32, big(w[8]))) / 10;
+          const evs = logs.filter(
+            (l) => l.topics[1] && BigInt(l.topics[1]) === BigInt(id) && EVENTS[l.topics[0]],
+          );
+          const rows = evs
+            .map((l) => {
+              let extra = '';
+              const name = EVENTS[l.topics[0]];
+              const d = words(l.data);
+              if (name === 'Principal released to supplier' || name === 'Principal refunded to buyer')
+                extra = usd(big(d[0])) + ' · ' + (FINAL[Number(big(d[1]))] || '');
+              else if (name === 'Agent bought evidence')
+                extra = usd(big(d[1])) + ' paid by agent ' + short(addr(d[0]));
+              else if (name === 'Sent to human review') extra = 'reason: ' + bits(big(d[0]), REASONS);
+              else if (name === 'Evidence submitted') extra = 'reasons flagged: ' + bits(big(d[2]), REASONS);
+              else if (name === 'Principal funded' || name === 'Unused budget withdrawn')
+                extra = usd(big(d[d.length - 1]));
+              else if (name === 'Evidence budget funded') extra = usd(big(d[0]));
+              return `<tr><td>${when(BigInt(l.timeStamp))}</td><td>${name}</td><td>${extra}</td><td>${tx(l.transactionHash)}</td></tr>`;
+            })
+            .join('');
+          return `<div class="panel inv">
       <h3>Invoice #${id} <span class="badge ${cls}">${state}</span></h3>
       <p class="label">${SCENARIOS[id] || 'No scenario label in the README; on-chain data only.'}</p>
       <div class="facts">
@@ -191,11 +462,16 @@ async function main() {
       </div>
       ${rows ? `<details><summary>${evs.length} contract events</summary><table><tr><th>Time</th><th>Event</th><th>Detail</th><th>Transaction</th></tr>${rows}</table></details>` : ''}
     </div>`;
-  });
-  document.getElementById('invoices').innerHTML = (logsNote ? `<p class="err">${logsNote}</p>` : '') + out.join('');
-  document.getElementById('updated').textContent = 'Read at ' + new Date().toISOString().replace('T',' ').slice(0,19) + ' UTC.';
-}
-main().catch(e => { document.getElementById('error').textContent = 'Could not read the chain: ' + e.message + '. The Aevum testnet RPC may be down; try again later.'; });
-</script>
-</body>
+        });
+        document.getElementById('invoices').innerHTML =
+          (logsNote ? `<p class="err">${logsNote}</p>` : '') + out.join('');
+        document.getElementById('updated').textContent =
+          'Read at ' + new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC.';
+      }
+      main().catch((e) => {
+        document.getElementById('error').textContent =
+          'Could not read the chain: ' + e.message + '. The Aevum testnet RPC may be down; try again later.';
+      });
+    </script>
+  </body>
 </html>
