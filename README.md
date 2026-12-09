@@ -13,7 +13,7 @@ evidence service, one AI agent, one invoice workflow.
 > **Status (2026-12-08):** deployed on Aevum testnet and exercised with six scenarios (links below), including a
 > post-quantum-attested run and one run driven by a free local AI model (qwen3:4b). 36 contract tests and 63 TypeScript tests pass. Submission summary: [SUBMISSION.md](SUBMISSION.md) · DoraHacks build: [https://dorahacks.io/build/53774](https://dorahacks.io/build/53774).
 
-**Demo video (3:51):** [download pactorapay_demo.mp4](https://github.com/PerlRuby1011/pactorapay/releases/download/demo-video-v2/pactorapay_demo.mp4) · [earlier cut on YouTube, same footage under the old name ProofPay](https://youtu.be/SZlDhweQRQU) · [release page with scene notes](https://github.com/PerlRuby1011/pactorapay/releases/tag/demo-video-v2). Every scene is labelled on screen: live Aevum testnet, local chain with mock token, or Aevum explorer.
+**Demo video (3:51):** [watch on YouTube](https://youtu.be/3r5eCJqNrew) · [download pactorapay_demo.mp4](https://github.com/PerlRuby1011/pactorapay/releases/download/demo-video-v2/pactorapay_demo.mp4) · [release page with scene notes](https://github.com/PerlRuby1011/pactorapay/releases/tag/demo-video-v2). Every scene is labelled on screen: live Aevum testnet, local chain with mock token, or Aevum explorer.
 
 ## The problem in one paragraph
 
