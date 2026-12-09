@@ -6,7 +6,7 @@ the cold chain held. The report is missing. Today a person chases it. An AI agen
 you give an AI a wallet? It can be tricked, it can overspend, it can pay the wrong person."
 
 **0:25 — The idea (30 s)**
-"ProofPay splits money from authority. The principal sits in escrow and can only go to the supplier or back to the
+"PactoraPay splits money from authority. The principal sits in escrow and can only go to the supplier or back to the
 buyer. The agent gets a small, separate evidence budget with an on-chain grant: what it may do, how much per
 purchase, how much in total, until when. The buyer can revoke it instantly. And the agent can only pay the invoice's
 own provider, at a price the provider signed."
@@ -27,11 +27,11 @@ purchase reverts too."
 it asks a human. The reviewer inspects the chart and refunds the buyer."
 
 **2:35 — Why it's trustworthy (20 s)**
-"Every payment is journaled before it's sent, so crashes and timeouts never double-pay. ProofPay also adds
+"Every payment is journaled before it's sent, so crashes and timeouts never double-pay. PactoraPay also adds
 post-quantum-signed evidence: ML-DSA-65 attestations linked to on-chain settlement. Ninety-nine automated tests, deployed and exercised on Aevum."
 
 **2:55 — Close (5 s)**
-"ProofPay: agents that can buy evidence, but can't break the deal."
+"PactoraPay: agents buy evidence. Contracts enforce the deal."
 
 _Honesty notes for Q&A: our DEMO provider is not independent; agent grants are our contract mechanism, not QDay
 session keys; post-quantum coverage is evidence integrity only._

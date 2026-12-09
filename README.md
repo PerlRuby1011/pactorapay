@@ -1,7 +1,11 @@
-# ProofPay
+# PactoraPay
 
-**ProofPay lets a purchasing agent buy missing shipment evidence within a small, separate budget, while the buyer's
+**PactoraPay lets a purchasing agent buy missing shipment evidence within a small, separate budget, while the buyer's
 payment rules remain enforced on-chain.**
+
+> **Agents buy evidence. Contracts enforce the deal.**
+>
+> **Name:** PactoraPay was called ProofPay until 2026-12-08; it was renamed because another challenge entry uses that name. The repository moved from `PerlRuby1011/pactorapay` to `PerlRuby1011/pactorapay` (old links redirect), and code identifiers keep the original name: the deployed and verified `ProofPayEscrow` contract, its EIP-712 domain (`ProofPayEscrow`) and the `proofpay-core` package. A deployed contract cannot be renamed, and changing the domain would break existing signatures.
 
 Entry for the Aevum Builder Challenge #1 (QDay Aevum testnet, tUSD8). One shipment type (refrigerated), one DEMO
 evidence service, one AI agent, one invoice workflow.
@@ -9,12 +13,12 @@ evidence service, one AI agent, one invoice workflow.
 > **Status (2026-12-08):** deployed on Aevum testnet and exercised with six scenarios (links below), including a
 > post-quantum-attested run and one run driven by a free local AI model (qwen3:4b). 36 contract tests and 63 TypeScript tests pass. Submission summary: [SUBMISSION.md](SUBMISSION.md) · DoraHacks build: [https://dorahacks.io/build/53774](https://dorahacks.io/build/53774).
 
-**Demo video (3:50):** [watch on YouTube](https://youtu.be/SZlDhweQRQU) · [download proofpay_demo.mp4](https://github.com/PerlRuby1011/proofpay/releases/download/demo-video-v1/proofpay_demo.mp4) · [release page with scene notes](https://github.com/PerlRuby1011/proofpay/releases/tag/demo-video-v1). Every scene is labelled on screen: live Aevum testnet, local chain with mock token, or Aevum explorer.
+**Demo video (3:51):** [download pactorapay_demo.mp4](https://github.com/PerlRuby1011/pactorapay/releases/download/demo-video-v2/pactorapay_demo.mp4) · [earlier cut on YouTube, same footage under the old name ProofPay](https://youtu.be/SZlDhweQRQU) · [release page with scene notes](https://github.com/PerlRuby1011/pactorapay/releases/tag/demo-video-v2). Every scene is labelled on screen: live Aevum testnet, local chain with mock token, or Aevum explorer.
 
 ## The problem in one paragraph
 
 A buyer owes a supplier 20 tUSD8 for a refrigerated shipment, but only if a signed temperature report shows the
-goods stayed between 2.0 and 8.0 °C. The report is missing. Today someone chases it by email. With ProofPay, the buyer
+goods stayed between 2.0 and 8.0 °C. The report is missing. Today someone chases it by email. With PactoraPay, the buyer
 funds the principal plus a separate 0.50 tUSD8 evidence budget and authorizes an AI agent for that invoice only. The
 agent finds the gap, gets a provider-signed quote (0.10), pays from the evidence budget, retrieves the signed report
 and submits it. **The contract, not the model, decides**: passing evidence releases the principal to the fixed
@@ -39,7 +43,7 @@ supplier; authentic adverse evidence goes to a human reviewer. (Amounts are illu
 Prerequisites: Node ≥ 22.12 (tested 22.22.2), npm 10, Foundry 1.9.0 (`anvil`, `forge`), git.
 
 ```bash
-git clone --recurse-submodules https://github.com/PerlRuby1011/proofpay.git && cd proofpay
+git clone --recurse-submodules https://github.com/PerlRuby1011/pactorapay.git && cd proofpay
 npm ci
 npm run local:up          # anvil + MOCK token + escrow + DEMO provider + app + UI; generated LOCAL-ONLY accounts
 ```
@@ -183,7 +187,7 @@ npm run aevum:e2e -- good --confirm
 - Report summaries in calldata, timestamps, reason codes and `rawDataHash` are public. Raw logs stay off-chain.
   Hashing alone does not guarantee confidentiality.
 - Provider non-delivery after payment is possible (no fair exchange). Loss is bounded by caps; the agent can escalate.
-- Contract-enforced agent grants are ProofPay's own mechanism, not QDay-native session keys. The direct transfer then
+- Contract-enforced agent grants are PactoraPay's own mechanism, not QDay-native session keys. The direct transfer then
   report retrieval is **pay-then-fetch, not x402**. No ERC-8004 integration. ECDSA signatures on-chain; an off-chain-verified ML-DSA-65 report attestation is added (see Post-quantum readiness). No end-to-end post-quantum claim.
 - The illustrative workflow does not establish regulatory compliance. No external audit.
 
@@ -191,7 +195,7 @@ Full threat model: [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
 ## Post-quantum readiness
 
-**ProofPay adds post-quantum-signed evidence to agent payments, using ML-DSA-65 attestations linked to on-chain settlement.**
+**PactoraPay adds post-quantum-signed evidence to agent payments, using ML-DSA-65 attestations linked to on-chain settlement.**
 
 Every DEMO report is also signed with **ML-DSA-65** (NIST FIPS 204). The agent and reviewer verify it against a pinned
 provider key and, by default, refuse reports without it. The report nonce submitted on-chain is the hash of that

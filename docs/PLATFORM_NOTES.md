@@ -34,7 +34,7 @@ ourselves, with method and date), and **unknown**. Re-verify before submission.
 | Block tags `safe`, `finalized` | `eth_getBlockByNumber` | accepted |
 | Gas price | `eth_gasPrice` | `0x3b9aca00` (1 gwei) at time of check |
 | Block interval | timestamps of head vs head−100 (2026-11-19 00:59 UTC) | ~1.02 s |
-| `eth_getLogs` range limit | error returned during a testnet run (2026-12-08) | **max 1,000 blocks** per request (~17 min at ~1 s blocks); ProofPay reads logs in ≤1,000-block windows (`src/adapters/chain/logs.ts`) |
+| `eth_getLogs` range limit | error returned during a testnet run (2026-12-08) | **max 1,000 blocks** per request (~17 min at ~1 s blocks); PactoraPay reads logs in ≤1,000-block windows (`src/adapters/chain/logs.ts`) |
 | Finality lag | `finalized` vs `latest` block timestamps (same check) | ~4,400 blocks / ~4,426 s (~74 min); `safe` = `finalized` |
 
 **Consequences:** contracts compile with `evm_version = "shanghai"`; no transient-storage
@@ -51,13 +51,13 @@ ourselves, with method and date), and **unknown**. Re-verify before submission.
 | Session-key module, paymaster, x402 facilitator | No addresses or endpoints published (wiki, starter kit V2). Not probed further. |
 | Starter kit (Starter Guide V2, Google Drive PDF linked from qday.io/builder-challenge) | Network values, faucet, tUSD8 address, GitHub org `qday-io`, judging criteria, pre-submit checklist. Recommends ERC-4337 toolkits (Biconomy, ZeroDev, Safe) for smart accounts / session keys and ERC-8004 for Confirmation of Payee, but gives **no Aevum-specific AA, session-key or x402 endpoints**. Support: Discord (team available ~6 h/day) and a Telegram channel. |
 
-ProofPay therefore keeps its own contract-enforced agent grant (scope, caps, expiry, revocation). A native Kernel
+PactoraPay therefore keeps its own contract-enforced agent grant (scope, caps, expiry, revocation). A native Kernel
 smart-account adapter is feasible in principle (bundler + EntryPoint v0.7 + Kernel v3.1 + ECDSA validator exist) and is
 listed in the roadmap; it was not built or tested.
 
 ## Unknown / not yet verified
 
 - ECDSA `ecrecover` precompile behavior on this stack (expected standard; verified only by the Aevum smoke test once deployed).
-- Post-quantum transaction signing support on Aevum: not verified. ProofPay reports carry ECDSA EIP-712 signatures (checked on-chain) **plus** an ML-DSA-65 attestation checked off-chain and committed on-chain via the report nonce. No on-chain PQ verification and no PQ wallets are claimed.
-- Whether sequencer blocks are ever reorged before L1 verification on this network (lag measured above; reorg frequency unknown). ProofPay reconciles reorgs either way.
-- Any working AA / session-key / x402 / ERC-8004 endpoint. Until documented working endpoints and contracts exist, ProofPay uses EOAs plus its **own contract-enforced agent grant**, which is *not* a QDay-native session key.
+- Post-quantum transaction signing support on Aevum: not verified. PactoraPay reports carry ECDSA EIP-712 signatures (checked on-chain) **plus** an ML-DSA-65 attestation checked off-chain and committed on-chain via the report nonce. No on-chain PQ verification and no PQ wallets are claimed.
+- Whether sequencer blocks are ever reorged before L1 verification on this network (lag measured above; reorg frequency unknown). PactoraPay reconciles reorgs either way.
+- Any working AA / session-key / x402 / ERC-8004 endpoint. Until documented working endpoints and contracts exist, PactoraPay uses EOAs plus its **own contract-enforced agent grant**, which is *not* a QDay-native session key.

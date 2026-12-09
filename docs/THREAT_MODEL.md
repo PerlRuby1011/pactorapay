@@ -52,4 +52,4 @@ guarantee confidentiality (low-entropy data can be brute-forced).
 ## Not claimed
 
 No external audit. No end-to-end post-quantum security (only an off-chain-verified ML-DSA-65 report attestation, committed on-chain via the report nonce; see SECURITY.md). No immunity to prompt injection. No fair exchange
-with the provider. Contract-enforced agent grants are ProofPay's own mechanism, not QDay-native session keys.
+with the provider. Contract-enforced agent grants are PactoraPay's own mechanism, not QDay-native session keys.

@@ -145,7 +145,7 @@ export function App({
           <span className="logo" aria-hidden>
             ✓
           </span>{' '}
-          ProofPay
+          PactoraPay
           <span className={`badge ${cfg.mode}`}>
             {cfg.mode === 'local' ? 'LOCAL · MOCK TOKEN' : 'AEVUM TESTNET'}
           </span>

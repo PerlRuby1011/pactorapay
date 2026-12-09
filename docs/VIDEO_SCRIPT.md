@@ -20,7 +20,7 @@ In the UI (Aevum mode) connect MetaMask with the **testnet-only** buyer and revi
 
 | Time | Screen | Action |
 |------|--------|--------|
-| 0:00 | Title / README | One sentence: what ProofPay is |
+| 0:00 | Title / README | One sentence: what PactoraPay is |
 | 0:25 | UI, buyer | New invoice (DEMO-REEFER-GOOD): 0.60 principal, 0.30 budget, caps 0.10/0.30 → approve, create, fund, grant |
 | 0:55 | UI | Run agent; activity stream shows quote → purchase → report (post-quantum verified) → submit → paid |
 | 1:20 | Explorer | Open the purchase and release transactions |
@@ -36,7 +36,7 @@ Say on camera that the agent shown is the labelled rule-based fallback, not an A
 
 ## Showing the real AI model (qwen3:4b)
 
-A free local qwen3:4b model completed ProofPay’s workflow in four model calls, with one evidence purchase and no rule-based fallback — but the local happy path took **11.3 minutes on this Mac** (the Aevum happy path, invoice #6, took 8.5 minutes) (about 2.5–3 min per call). Do not show it as if live. Use a
+A free local qwen3:4b model completed PactoraPay’s workflow in four model calls, with one evidence purchase and no rule-based fallback — but the local happy path took **11.3 minutes on this Mac** (the Aevum happy path, invoice #6, took 8.5 minutes) (about 2.5–3 min per call). Do not show it as if live. Use a
 clearly labelled **accelerated** clip with elapsed time on screen, e.g. caption "qwen3:4b, local, CPU — sped up ×20,
 real elapsed time shown" and keep a clock or the activity timestamps visible. Then cut back to the rule-based agent
 for the live-speed parts and say which agent is on screen.

@@ -37,7 +37,7 @@ function Root() {
   if (err)
     return (
       <div className="boot">
-        Cannot reach the ProofPay API: {err}. Is <code>npm run local:up</code> running?
+        Cannot reach the PactoraPay API: {err}. Is <code>npm run local:up</code> running?
       </div>
     );
   if (!cfg || !wagmiConfig) return <div className="boot">Loading…</div>;

@@ -1,6 +1,6 @@
 # Credits and third-party licenses
 
-ProofPay original code is MIT licensed (see LICENSE). Third-party components keep their own licenses:
+PactoraPay original code is MIT licensed (see LICENSE). Third-party components keep their own licenses:
 
 | Component | Version | License | Use |
 |-----------|---------|---------|-----|

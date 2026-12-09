@@ -1,16 +1,16 @@
-# ProofPay — Aevum Builder Challenge #1 submission
+# PactoraPay — Aevum Builder Challenge #1 submission
 
 _Submitted to DoraHacks on 2026-12-08 (Invoice Payments track, under review): [https://dorahacks.io/build/53774](https://dorahacks.io/build/53774)._
 
 | Field | Value |
 |-------|-------|
-| Name | ProofPay |
+| Name | PactoraPay |
 | Tagline | An AI purchasing agent buys missing shipment evidence within a small, separate budget, while the buyer's payment rules stay enforced on-chain. |
 | Track / tags | AI · Stablecoin · Payments · Post-Quantum |
 | Team | Solo |
-| GitHub | https://github.com/PerlRuby1011/proofpay |
+| GitHub | https://github.com/PerlRuby1011/pactorapay |
 | DoraHacks build | https://dorahacks.io/build/53774 |
-| Demo video | https://youtu.be/SZlDhweQRQU (3:50; download and scene notes: https://github.com/PerlRuby1011/proofpay/releases/tag/demo-video-v1) |
+| Demo video | https://github.com/PerlRuby1011/pactorapay/releases/tag/demo-video-v2 (3:51, PactoraPay name; download and scene notes). Earlier cut under the old name ProofPay, same footage: https://youtu.be/SZlDhweQRQU |
 | Network | QDay Aevum testnet (chain 44005), settlement in tUSD8 |
 | Contract | [`ProofPayEscrow` 0x9167f6ff969c79512ba683d46c7944f5c74f32f4](https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4) — source verified on the Aevum explorer |
 
@@ -22,7 +22,7 @@ is tempting, but an agent with a wallet is a liability: it can be prompt-injecte
 
 ## Solution
 
-ProofPay splits the money and the authority:
+PactoraPay splits the money and the authority:
 
 - The **principal** sits in escrow and can only go to the fixed supplier (or back to the buyer). The agent cannot touch it.
 - A small, separate **evidence budget** is all the agent can spend, under an on-chain **grant**: allowed actions,
@@ -32,7 +32,7 @@ ProofPay splits the money and the authority:
 - The **contract decides payment**: an authentic report inside the agreed range releases the principal; an authentic
   but adverse report (excursion, coverage gap, stale) goes to a **human reviewer**. Every funded state has a
   time-based exit, so funds are never stuck.
-- **Post-quantum-signed evidence:** ProofPay adds post-quantum-signed evidence to agent payments, using ML-DSA-65 attestations linked to on-chain settlement. The agent and reviewer verify the ML-DSA-65 (FIPS 204) signature against a
+- **Post-quantum-signed evidence:** PactoraPay adds post-quantum-signed evidence to agent payments, using ML-DSA-65 attestations linked to on-chain settlement. The agent and reviewer verify the ML-DSA-65 (FIPS 204) signature against a
   pinned key and the on-chain report nonce commits to it. Wallets and the contract's own checks remain ECDSA, so this is
   not "quantum-proof payments".
 
@@ -72,23 +72,23 @@ Diagrams: [README](README.md#architecture), [docs/ARCHITECTURE.md](docs/ARCHITEC
 
 ## Ready for QDay's agent-payment features
 QDay lists an x402 facilitator, a stablecoin paymaster and AA smart wallets as live on Aevum testnet, but their
-endpoints and contract addresses are not yet published ("will be published in the QDay docs"). ProofPay is built to
+endpoints and contract addresses are not yet published ("will be published in the QDay docs"). PactoraPay is built to
 adopt them once they are: every on-chain payment goes through one `PaymentGateway` interface and evidence retrieval
 through one provider adapter, so an x402 purchase, paymaster-sponsored gas (the agent paying fees in stablecoin
 instead of tQDAY) and a smart-wallet / session-key agent can be added as adapters **without changing the contract's
 payment rules**. These adapters are not built or tested yet. We also found, read-only, that a bundler, EntryPoint v0.7 and ZeroDev Kernel v3.1
-contracts already respond on Aevum testnet (undocumented), so the smart-wallet path looks feasible. ProofPay's ML-DSA-65
+contracts already respond on Aevum testnet (undocumented), so the smart-wallet path looks feasible. PactoraPay's ML-DSA-65
 evidence attestations follow QDay's stated path towards hybrid ECDSA + ML-DSA-65 signing.
 
 ## Honest limits
 
-- Agent grants are ProofPay's own contract mechanism, not QDay-native session keys (no testnet AA endpoints were
+- Agent grants are PactoraPay's own contract mechanism, not QDay-native session keys (no testnet AA endpoints were
   published). Pay-then-fetch, not x402.
 - The DEMO provider is operated by us; a signed report attests to conditions on behalf of its signer, it does not prove the physical shipment.
 - Testnet scenarios 1–5 used the labelled rule-based agent; scenario 6 used the free local qwen3:4b model (one
   run). A real local model (llama3.2:3b, CPU) chose the right
   tools and paid once correctly, but then repeated `fetch_report` until its step limit and never submitted: the run
-  failed safely (one purchase, no repayment). After interface and client fixes: **A free local qwen3:4b model completed ProofPay’s workflow in four model calls, with one evidence purchase and no rule-based fallback** (11.3 minutes
+  failed safely (one purchase, no repayment). After interface and client fixes: **A free local qwen3:4b model completed PactoraPay’s workflow in four model calls, with one evidence purchase and no rule-based fallback** (11.3 minutes
   for the local happy path on this Mac; 8.5 minutes for the Aevum happy path, invoice #6). It also completed the injection scenario (no unauthorized payment; the contract
   separately reverted a harness redirect) and the excursion scenario (contract routed authentic adverse evidence to
   human review, no automatic payment), one run each. This validates the revised configuration, not reliability. All traces, failures included, are in

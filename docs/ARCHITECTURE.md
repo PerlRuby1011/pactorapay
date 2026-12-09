@@ -1,6 +1,6 @@
 # Architecture
 
-ProofPay is a modular application, not a set of microservices. Financial truth lives in one
+PactoraPay is a modular application, not a set of microservices. Financial truth lives in one
 non-upgradeable contract; the application journals every side effect and can always rebuild its view
 from chain data.
 

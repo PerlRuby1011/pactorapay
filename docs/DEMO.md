@@ -13,7 +13,7 @@ for attending live.
 | 5 | optional | **Restart without double payment** | `npm run demo -- restart` (local): simulated crash after purchase confirmation; recovery reconciles; exactly one `EvidencePurchased`. | Journal + chain-derived state prevent duplicate payment. |
 
 Closing line (10 s): "Signed evidence attests to the conditions on behalf of its signer; it is not proof of the shipment itself, and our DEMO provider is
-not independent. What ProofPay guarantees is that an AI agent can only buy evidence inside a small, separate,
+not independent. What PactoraPay guarantees is that an AI agent can only buy evidence inside a small, separate,
 revocable budget, while the buyer's payment rules stay enforced on-chain."
 
 ## Pre-flight checklist

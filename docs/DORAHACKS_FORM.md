@@ -10,7 +10,7 @@ under review). DoraHacks' tag picker allowed one tag, so the build is tagged AI.
 ## BUIDL name
 
 ```
-ProofPay
+PactoraPay
 ```
 
 ## One-line description / tagline
@@ -32,8 +32,8 @@ Challenge tracks it fits: **Invoice Payments** (main), **Native AI Assistants**,
 
 | Field | Value |
 |-------|-------|
-| GitHub | https://github.com/PerlRuby1011/proofpay |
-| Demo video | https://youtu.be/SZlDhweQRQU (backup download and scene notes: https://github.com/PerlRuby1011/proofpay/releases/tag/demo-video-v1) |
+| GitHub | https://github.com/PerlRuby1011/pactorapay |
+| Demo video | https://github.com/PerlRuby1011/pactorapay/releases/tag/demo-video-v2 (earlier cut under the old name ProofPay, same footage: https://youtu.be/SZlDhweQRQU) |
 | Contract (Aevum testnet, chain 44005) | https://explorer-test.qday.info/address/0x9167f6ff969c79512ba683d46c7944f5c74f32f4 |
 
 ## Description (markdown field)
@@ -44,8 +44,8 @@ A buyer owes a supplier for a refrigerated shipment, but only if a signed temper
 in range. The report is missing, so the invoice stalls while people chase documents. An AI agent could fetch it in
 seconds, but an agent with a wallet is a liability: it can be prompt-injected, overspend, or pay the wrong party.
 
-## What ProofPay does
-ProofPay splits the money from the authority.
+## What PactoraPay does
+PactoraPay splits the money from the authority.
 
 - **The principal sits in escrow** and can only go to the fixed supplier, or back to the buyer. The agent cannot touch it.
 - **The agent spends only a small, separate evidence budget**, under an on-chain grant that sets the allowed actions,
@@ -75,7 +75,7 @@ the README.
 
 Scenarios 1–5 used the labelled rule-based agent.
 
-**AI result:** a free local qwen3:4b model completed ProofPay's workflow in four model calls, with one evidence
+**AI result:** a free local qwen3:4b model completed PactoraPay's workflow in four model calls, with one evidence
 purchase and no rule-based fallback. Timings (model on this Mac's CPU): **11.3 minutes for the local happy path**
 (local Anvil chain); **8.5 minutes for the Aevum happy path** (agent run, invoice #6). Locally it also passed the prompt-injection and excursion scenarios, one run each.
 llama3.2:3b failed safely: it paid once, then looped and never submitted. Every trace is in `docs/eval-traces/`,
@@ -97,16 +97,16 @@ the failures included.
 
 ## Ready for QDay's agent-payment features
 QDay lists an x402 facilitator, a stablecoin paymaster and AA smart wallets as live on Aevum testnet, but their
-endpoints and contract addresses are not yet published ("will be published in the QDay docs"). ProofPay is built to
+endpoints and contract addresses are not yet published ("will be published in the QDay docs"). PactoraPay is built to
 adopt them once they are: every on-chain payment goes through one `PaymentGateway` interface and evidence retrieval
 through one provider adapter, so an x402 purchase, paymaster-sponsored gas (the agent paying fees in stablecoin
 instead of tQDAY) and a smart-wallet / session-key agent can be added as adapters **without changing the contract's
 payment rules**. These adapters are not built or tested yet. We also found, read-only, that a bundler, EntryPoint v0.7 and ZeroDev Kernel v3.1
-contracts already respond on Aevum testnet (undocumented), so the smart-wallet path looks feasible. ProofPay's ML-DSA-65
+contracts already respond on Aevum testnet (undocumented), so the smart-wallet path looks feasible. PactoraPay's ML-DSA-65
 evidence attestations follow QDay's stated path towards hybrid ECDSA + ML-DSA-65 signing.
 
 ## Honest limits
-- Agent grants are ProofPay's own contract mechanism, not QDay-native session keys. The flow is pay-then-fetch, not x402.
+- Agent grants are PactoraPay's own contract mechanism, not QDay-native session keys. The flow is pay-then-fetch, not x402.
 - We operate the DEMO evidence provider. A signed report attests on behalf of its signer; it does not prove the physical shipment.
 - Post-quantum coverage is evidence integrity only. Wallets and on-chain checks remain ECDSA. There has been no external audit.
 - The AI results are single runs on a CPU. They validate the configuration, not reliability.
@@ -120,7 +120,7 @@ MIT licensed. Solo build.
 
 ## Submission checklist (done)
 
-- [x] Video recorded and uploaded (GitHub release `demo-video-v1`); URL pasted above and in SUBMISSION.md
+- [x] Video recorded and uploaded (GitHub releases `demo-video-v1`, and `demo-video-v2` after the rename to PactoraPay); URL pasted above and in SUBMISSION.md
 - [x] Also on YouTube (public): https://youtu.be/SZlDhweQRQU
 - [x] Final commit's CI is green
 - [x] Team/contact fields filled in by you (not stored here)

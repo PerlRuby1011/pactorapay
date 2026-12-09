@@ -23,7 +23,7 @@ Open / user-dependent (as of 2026-11-18; status updated 2026-12-08):
 1. ~~Aevum deployment and testnet E2E~~ — done 2026-12-08 (deployed, verified, scenarios 1–5).
 2. Claude agent evaluation run — not run (no API key); the free local-model adapter was added instead (Claude stays optional).
 3. Docker compose run — not verified (left explicitly unverified). The native setup passed a clean-clone check on 2026-12-08 (README, Quick start).
-4. ~~Public GitHub repository~~ — done 2026-12-08: https://github.com/PerlRuby1011/proofpay
+4. ~~Public GitHub repository~~ — done 2026-12-08: https://github.com/PerlRuby1011/pactorapay
 5. ~~Recheck organizer dates and rules~~ — rechecked 2026-12-08 on DoraHacks and the starter kit (deadline unchanged; demo video required).
 
 ## 2026-12-06 → 12-08 — Free-first AI, testnet funding, Aevum deployment
